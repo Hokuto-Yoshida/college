@@ -149,9 +149,16 @@ const BookTransitionOverlay = ({ resource, hinge = 'left', showIcon = true }) =>
                             transition={{ duration: 2.5, times: [0, 0.45, 0.75] }}
                             style={{ textAlign: 'center' }}
                         >
-                            <h4 style={{ margin: '0 0 12px', fontSize: '1.05rem', color: '#1a202c', fontFamily: 'var(--font-jp)', whiteSpace: 'pre-line' /* 管理画面で入れた改行 */ }}>
-                                {resource.title}
-                            </h4>
+                            {/* pageTitle があれば、本棚と同じフォント・大きさの比率・改行でタイトルを出す */}
+                            {resource.pageTitle ? (
+                                <div style={{ margin: '0 0 12px', color: '#1a202c', fontWeight: 'bold', lineHeight: 1.5, whiteSpace: 'pre-line' }}>
+                                    {resource.pageTitle}
+                                </div>
+                            ) : (
+                                <h4 style={{ margin: '0 0 12px', fontSize: '1.05rem', color: '#1a202c', fontFamily: 'var(--font-jp)', whiteSpace: 'pre-line' /* 管理画面で入れた改行 */ }}>
+                                    {resource.title}
+                                </h4>
+                            )}
                             {resource.description && (
                                 <p style={{ margin: 0, fontSize: '0.8rem', color: '#4a5568', fontFamily: 'var(--font-jp)', lineHeight: 1.8 }}>
                                     {resource.description}
@@ -791,6 +798,11 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
         setTimeout(() => {
             setOpenSeriesId(target.id);
             scrollToZone(0, 'instant');
+            // 横スクロールの知らせ（scroll イベント）を待たず、その場で本棚ゾーンにしておく
+            // （待つと切り替わりが演出の後にずれ、タブ・見出しが変わったのに合わせて棚が動いて見える）
+            setActiveZone(0);
+            zoneProgress?.set(0);
+            onZoneChange?.(FLOOR0_ZONE_PATHS[0]);
         }, 1700);
         setTimeout(() => setTransitioningBook(null), 2500);
     };
@@ -1082,6 +1094,12 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                 resource={transitioningBook ? {
                     title: transitioningBook.title,
                     color: 'var(--floor-0)',
+                    // めくった内側のページのタイトルも、本棚と同じフォント・大きさの比率・改行で
+                    pageTitle: (
+                        <span style={titleTextStyle(transitioningBook)}>
+                            <Floor0TitleText item={transitioningBook} fallback={transitioningBook.title} />
+                        </span>
+                    ),
                     // 本（シリーズ）の表紙を開くときは本の表紙画像、章を開くときは本棚と同じ章の本の表紙
                     face: transitioningBook.isSeries
                         ? (transitioningBook.coverUrl ? <div style={{ width: '100%', height: '100%', background: `center / cover no-repeat url(${transitioningBook.coverUrl})` }} /> : null)

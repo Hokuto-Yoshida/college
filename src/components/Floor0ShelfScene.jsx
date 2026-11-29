@@ -128,17 +128,23 @@ export function Floor0ShelfScene({ items, imageSrc, opacity, blur, x, interactiv
     const tx = useMotionValue(targetTx);
     const ty = useMotionValue(targetTy);
     const firstMove = useRef(true);
+    const prevResetKey = useRef(resetKey);
+    const layoutKey = `${view.w}x${view.h}|${topInset}|${bottomInset}`;
+    const prevLayoutKey = useRef(layoutKey);
     useLayoutEffect(() => {
-        // 最初と、画面の大きさが変わったときはそのまま置く。矢印で動かしたときはすっと動かす
-        if (firstMove.current) {
+        // 矢印などで動かしたときだけ、すっと動かす。次のときは動かさずにそのまま置く（棚が横や縦にすべって見えないように）:
+        // 最初 / 本を開いた・閉じた・検索した（resetKey が変わった）/ 画面の大きさや、上に固定したタブ・見出しの高さが変わった
+        const reset = prevResetKey.current !== resetKey || prevLayoutKey.current !== layoutKey;
+        prevResetKey.current = resetKey;
+        prevLayoutKey.current = layoutKey;
+        if (firstMove.current || reset) {
             tx.set(targetTx); ty.set(targetTy); firstMove.current = false;
             return undefined;
         }
         const a = animate(tx, targetTx, { duration: 0.6, ease: [0.25, 0.8, 0.3, 1] });
         const b = animate(ty, targetTy, { duration: 0.6, ease: [0.25, 0.8, 0.3, 1] });
         return () => { a.stop(); b.stop(); };
-    }, [targetTx, targetTy, tx, ty]);
-    useEffect(() => { tx.set(targetTx); ty.set(targetTy); }, [view.w, view.h, scale]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [targetTx, targetTy, tx, ty, resetKey, layoutKey]);
 
     const atLeft = !canPanX || curX <= minX + 0.5;
     const atRight = !canPanX || curX >= maxX - 0.5;
