@@ -149,7 +149,7 @@ const BookTransitionOverlay = ({ resource, hinge = 'left', showIcon = true }) =>
                             transition={{ duration: 2.5, times: [0, 0.45, 0.75] }}
                             style={{ textAlign: 'center' }}
                         >
-                            <h4 style={{ margin: '0 0 12px', fontSize: '1.05rem', color: '#1a202c', fontFamily: 'var(--font-jp)' }}>
+                            <h4 style={{ margin: '0 0 12px', fontSize: '1.05rem', color: '#1a202c', fontFamily: 'var(--font-jp)', whiteSpace: 'pre-line' /* 管理画面で入れた改行 */ }}>
                                 {resource.title}
                             </h4>
                             {resource.description && (
@@ -177,11 +177,19 @@ const BookTransitionOverlay = ({ resource, hinge = 'left', showIcon = true }) =>
                                 : 'inset 4px 0 10px rgba(0,0,0,0.5), 5px 0 15px rgba(0,0,0,0.5)'
                         }}
                     >
-                        <div style={{ border: '2px solid rgba(255,255,255,0.2)', position: 'absolute', inset: '12px', borderRadius: '8px' }} />
-                        {showIcon && <BookOpen size={48} color="white" style={{ marginBottom: '20px', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))' }} />}
-                        <h3 style={{ color: 'white', margin: 0, fontSize: '1.4rem', textShadow: '0 2px 4px rgba(0,0,0,0.8)', fontFamily: 'var(--font-jp)' }}>
-                            {resource.title}
-                        </h3>
+                        {/* face があれば、本棚に並んでいたときと同じ表紙をそのまま出す */}
+                        {resource.face && (
+                            <div style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', overflow: 'hidden', backfaceVisibility: 'hidden' }}>
+                                {resource.face}
+                            </div>
+                        )}
+                        {!resource.face && <div style={{ border: '2px solid rgba(255,255,255,0.2)', position: 'absolute', inset: '12px', borderRadius: '8px' }} />}
+                        {!resource.face && showIcon && <BookOpen size={48} color="white" style={{ marginBottom: '20px', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))' }} />}
+                        {!resource.face && (
+                            <h3 style={{ color: 'white', margin: 0, fontSize: '1.4rem', textShadow: '0 2px 4px rgba(0,0,0,0.8)', fontFamily: 'var(--font-jp)' }}>
+                                {resource.title}
+                            </h3>
+                        )}
                     </motion.div>
                 </motion.div>
             </motion.div>
@@ -447,6 +455,54 @@ function Floor0FitTitle({ item, fallback = '', scale = 1 }) {
     );
 }
 
+// 章の本の表紙に書く文字（上に本のタイトル、その下に章のタイトル）。
+// 置き場所は章の本の表紙画像（floor0_chapter_cover.jpg）の金の枠の内側に合わせた %。
+// 親は position: relative と container-type: inline-size（文字を表紙の幅に合わせて縮めるため）にしておく
+function Floor0ChapterFaceText({ title, titleStyle, bookTitle }) {
+    return (
+        <>
+            {bookTitle && (
+                // 上の方: その章が入っている本のタイトル（本の表紙と同じ改行・大きさの比率で、小さめに）
+                <div style={{
+                    position: 'absolute', left: '19%', right: '11%', top: '12%', height: '28%',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+                    color: '#423329', fontFamily: 'var(--font-jp)', textAlign: 'center', lineHeight: 1.35,
+                    wordBreak: 'keep-all', overflowWrap: 'anywhere',
+                }}>
+                    <div style={{ fontWeight: 'bold', whiteSpace: 'pre-line' }}>
+                        <Floor0FitTitle item={bookTitle} fallback={bookTitle.title} scale={0.62} />
+                    </div>
+                </div>
+            )}
+            {/* 章のタイトル: 金の枠の内側（左に背表紙があるので少し右寄り）・著者名より上。上に本のタイトルがあるときはその下に置く */}
+            <div style={{
+                position: 'absolute', left: '19%', right: '11%', top: bookTitle ? '42%' : '16%', bottom: '34%',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+                color: '#4a3410', textShadow: '0 1px 0 rgba(255,250,235,0.6)',
+                fontFamily: 'var(--font-jp)', textAlign: 'center', lineHeight: 1.5,
+                wordBreak: 'keep-all', overflowWrap: 'anywhere',
+            }}>
+                <div style={{ fontWeight: 'bold', whiteSpace: 'pre-line' /* 管理画面で入れた改行 */ }}>
+                    <Floor0FitTitle item={titleStyle} fallback={title} />
+                </div>
+            </div>
+        </>
+    );
+}
+
+// 章の本の表紙そのもの（表紙画像＋文字）。読む画面の最初の表紙や、本が開く演出の表紙に、本棚と同じ見た目で使う
+function Floor0ChapterFace({ chapter, bookTitle }) {
+    return (
+        <div style={{
+            position: 'relative', width: '100%', height: '100%', overflow: 'hidden',
+            background: `center / cover no-repeat url(${floor0ChapterCover})`,
+            containerType: 'inline-size',
+        }}>
+            <Floor0ChapterFaceText title={chapter.title} titleStyle={chapter} bookTitle={bookTitle} />
+        </div>
+    );
+}
+
 // 0F の本。表紙画像があれば画像、なければ無地の表紙。タイトル（と subLabel）は本に重ねず、本の下に出す
 // titleStyle: 管理画面で選んだタイトルの見た目（{ titleFont, titleSize, titleRuns }。titleRuns は一部だけ変えた区切りと改行）
 // onClick がなければ、押せない飾りの本として出す（章の一覧の左に置く「いま開いている本」など）
@@ -492,34 +548,7 @@ function Floor0Cover({ title, coverUrl, subLabel, titleStyle, onClick, captionTo
                 containerType: 'inline-size', // 中に書くタイトルを、この表紙の幅に合わせて縮める（Floor0FitTitle）
             }}>
                 {!coverUrl && <div style={{ position: 'absolute', inset: '8px', border: '1px solid rgba(212,175,55,0.4)' }} />}
-                {titleInside && bookTitle && (
-                    // 章の本の上の方: その章が入っている本のタイトル（本の表紙と同じ改行・大きさの比率で、小さめに）
-                    <div style={{
-                        position: 'absolute', left: '19%', right: '11%', top: '12%', height: '28%',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-                        color: '#423329', fontFamily: 'var(--font-jp)', textAlign: 'center', lineHeight: 1.35,
-                        wordBreak: 'keep-all', overflowWrap: 'anywhere',
-                    }}>
-                        <div style={{ fontWeight: 'bold', whiteSpace: 'pre-line' }}>
-                            <Floor0FitTitle item={bookTitle} fallback={bookTitle.title} scale={0.62} />
-                        </div>
-                    </div>
-                )}
-                {titleInside && (
-                    // 章の本の表紙画像の、金の枠の内側（左に背表紙があるので少し右寄り）・著者名より上に収める。
-                    // 上に本のタイトルを入れるときは、章のタイトルはその下（表紙の真ん中より下）に置く
-                    <div style={{
-                        position: 'absolute', left: '19%', right: '11%', top: bookTitle ? '42%' : '16%', bottom: '34%',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-                        color: '#4a3410', textShadow: '0 1px 0 rgba(255,250,235,0.6)',
-                        fontFamily: 'var(--font-jp)', textAlign: 'center', lineHeight: 1.5,
-                        wordBreak: 'keep-all', overflowWrap: 'anywhere',
-                    }}>
-                        <div style={{ fontWeight: 'bold', whiteSpace: 'pre-line' /* 管理画面で入れた改行 */ }}>
-                            <Floor0FitTitle item={titleStyle} fallback={title} />
-                        </div>
-                    </div>
-                )}
+                {titleInside && <Floor0ChapterFaceText title={title} titleStyle={titleStyle} bookTitle={bookTitle} />}
                 {(hoverTitle || bannerTitle) && (
                     // マウスのとき: 乗せたときだけ、表紙の手前に半透明の黒を敷いてタイトルを出す
                     // タッチのとき: 表紙の下の方に、下ほど濃い黒を敷いてタイトルをいつも出す
@@ -754,9 +783,16 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
     const pickupChapter = books.find(b => b.id === pickup.chapterId && !b.isDefault) || null;
     const pickupChapterSeries = pickupChapter ? series.find(s => s.id === pickupChapter.seriesId) : null;
     // 表紙をクリック: 本棚ゾーンへ戻って、その本の章の一覧を開く
+    // 横に流して本棚へ戻すと本を開いた感じがしないので、本が開く演出（2.5秒）を見せ、
+    // 画面がいちばん暗く本が大きく開いたところ（1.7秒ごろ）で、裏で本棚の章の一覧に切り替えておく
     const openPickupSeries = () => {
-        setOpenSeriesId(pickupSeries.id);
-        scrollToZone(0);
+        const target = pickupSeries;
+        setTransitioningBook({ ...target, isSeries: true });
+        setTimeout(() => {
+            setOpenSeriesId(target.id);
+            scrollToZone(0, 'instant');
+        }, 1700);
+        setTimeout(() => setTransitioningBook(null), 2500);
     };
 
     return (
@@ -1040,7 +1076,18 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
             )}
 
             {/* 本を開く演出（ワークショップの本と同じ3D演出を流用） */}
-            <BookTransitionOverlay hinge="right" showIcon={false} resource={transitioningBook ? { title: transitioningBook.title, color: 'var(--floor-0)' } : null} />
+            <BookTransitionOverlay
+                hinge="right"
+                showIcon={false}
+                resource={transitioningBook ? {
+                    title: transitioningBook.title,
+                    color: 'var(--floor-0)',
+                    // 本（シリーズ）の表紙を開くときは本の表紙画像、章を開くときは本棚と同じ章の本の表紙
+                    face: transitioningBook.isSeries
+                        ? (transitioningBook.coverUrl ? <div style={{ width: '100%', height: '100%', background: `center / cover no-repeat url(${transitioningBook.coverUrl})` }} /> : null)
+                        : <Floor0ChapterFace chapter={transitioningBook} bookTitle={series.find((x) => x.id === transitioningBook.seriesId) || null} />,
+                } : null}
+            />
 
             {/* 全画面での本文表示 */}
             <AnimatePresence>
@@ -1075,7 +1122,14 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                             flex: '1 1 auto', minHeight: 0, width: '100%',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                         }}>
-                            {activeBook && <PdfFlipBook pdfUrl={activeBook.pdfUrl} title={activeBook.title} />}
+                            {activeBook && (
+                                <PdfFlipBook
+                                    pdfUrl={activeBook.pdfUrl}
+                                    title={activeBook.title}
+                                    // 最初の表紙は、本棚に並んでいた章の本と同じ見た目（本のタイトル・章のタイトル・改行の位置）にする
+                                    cover={<Floor0ChapterFace chapter={activeBook} bookTitle={series.find((x) => x.id === activeBook.seriesId) || null} />}
+                                />
+                            )}
                         </div>
                         <p style={{
                             margin: '20px 0 0', flexShrink: 0, color: 'white', opacity: 0.55, position: 'relative', zIndex: 2, pointerEvents: 'none',

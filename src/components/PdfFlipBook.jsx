@@ -46,10 +46,13 @@ const PdfPage = React.forwardRef(({ imageUrl, pageNumber }, ref) => (
     </div>
 ));
 
-// 表紙ページ
-const CoverPage = React.forwardRef(({ title }, ref) => (
+// 表紙ページ。cover（表紙の見た目）を渡されたらそれを出し、なければ無地の表紙にタイトルを書く
+const CoverPage = React.forwardRef(({ title, cover }, ref) => (
     <div ref={ref} style={FILL}>
         <div style={{ ...FILL, overflow: 'hidden' }}>
+        {cover ? (
+            <div style={{ ...FILL, transform: MIRROR }}>{cover}</div>
+        ) : (
         <div
             style={{
                 width: '100%', height: '100%', boxSizing: 'border-box',
@@ -69,6 +72,7 @@ const CoverPage = React.forwardRef(({ title }, ref) => (
                 {title}
             </h2>
         </div>
+        )}
         </div>
     </div>
 ));
@@ -77,7 +81,8 @@ const CoverPage = React.forwardRef(({ title }, ref) => (
  * 長いPDFを本のようにページめくりで見せるビューア。
  * pdf.js でページを画像化 → react-pageflip で表示。
  */
-export function PdfFlipBook({ pdfUrl, title = '' }) {
+// cover: 最初の表紙に出す見た目（省略すると無地の表紙にタイトル）
+export function PdfFlipBook({ pdfUrl, title = '', cover = null }) {
     const [pages, setPages] = useState([]);
     const [totalPages, setTotalPages] = useState(0);
     const [progress, setProgress] = useState(0);
@@ -190,7 +195,7 @@ export function PdfFlipBook({ pdfUrl, title = '' }) {
                 className="pdf-flipbook"
                 style={{ margin: '0 auto', maxHeight: '88vh' }}
             >
-                <CoverPage title={title} />
+                <CoverPage title={title} cover={cover} />
                 {pages.map((src, idx) => (
                     <PdfPage key={idx} imageUrl={src} pageNumber={idx + 1} />
                 ))}

@@ -2455,11 +2455,14 @@ function App() {
                     exit={{ opacity: 0, x: 20 }}
                     transition={{ duration: 0.4 }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-                      <span style={{ fontSize: '3rem', fontWeight: 'bold', color: activeFloor.color, lineHeight: 1 }}>
-                        {floorLabel(activeFloor.id)}
-                      </span>
-                    </div>
+                    {/* 左上の階の表示（「7階」など）。0階は背景の広間・本棚を見せたいので出さない */}
+                    {activeFloor.id !== '0F' && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+                        <span style={{ fontSize: '3rem', fontWeight: 'bold', color: activeFloor.color, lineHeight: 1 }}>
+                          {floorLabel(activeFloor.id)}
+                        </span>
+                      </div>
+                    )}
 
                     {/* Enhanced Classroom Component */}
                     {currentFloorId !== 'B1' && <Classroom currentFloorId={currentFloorId} lectures={lectures} sixFRoomEntered={sixFRoomEntered} sevenFRoomEntered={sevenFRoomEntered} fiveFRoomEntered={fiveFRoomEntered} fourFRoomEntered={fourFRoomEntered} threeFRoomEntered={threeFRoomEntered} twoFRoomEntered={twoFRoomEntered} floor0Books={floor0Books.books} floor0Series={floor0Books.series} floor0Pickup={floor0Books.pickup} floor0ZoneProgress={floor0ZoneProgress} floor0ShelfProgress={floor0ShelfProgress} floor0Zone={floor0Zone} onFloor0ZoneChange={setFloor0Zone} room7RevealOpacity={room7RevealOpacity} />}
