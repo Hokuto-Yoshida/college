@@ -37,16 +37,17 @@ const firstRowFor = (count) => (Math.ceil(count / BOOKS_PER_ROW) >= SHELF_ROWS.l
 // 見出しのプレート（章の一覧のときに出す）を掛ける場所。アーチの中、いちばん上の棚板の上（写真のピクセル）。
 // プレートを出すときは、本はアーチの段に置かず2段目から並べる
 const PLATE = { cx: 772, w: 252, h: 84, bottom: 222 };
-// プレートを出すとき（章の一覧）は、寄らずに棚全体（プレート〜いちばん下の段）を1画面に収めて、章を全部見渡せるようにする。
-// その範囲（写真のピクセル。上下に少し余白）
+// プレートを出すとき（章の一覧）は、本の一覧より引いた画にする。棚全体（プレート〜いちばん下の段）の範囲（写真のピクセル。上下に少し余白）
 const OVERVIEW = {
     left: SHELF_INNER.left - EDGE_PAD, right: SHELF_INNER.right + EDGE_PAD,
     top: PLATE.bottom - PLATE.h - 12, bottom: SHELF_ROWS[SHELF_ROWS.length - 1].stand + 14,
 };
+// 棚全体が収まる大きさから、さらにこの倍率だけ寄る（全体だと本が小さすぎるため。縦は上下の矢印で動かす）
+const OVERVIEW_ZOOM = 2;
 function overviewScale(viewW, viewH) {
     const fit = Math.min(viewW / (OVERVIEW.right - OVERVIEW.left), viewH / (OVERVIEW.bottom - OVERVIEW.top));
     const cover = Math.max(viewW / SHELF_IMAGE_SIZE.w, viewH / SHELF_IMAGE_SIZE.h); // 写真が画面を覆いきる最小の寄り
-    return Math.max(cover, fit);
+    return Math.max(cover, fit * OVERVIEW_ZOOM);
 }
 
 // 本の置き場所（写真のピクセル）。段の途中で終わる最後の段は、真ん中に寄せて並べる
@@ -159,13 +160,31 @@ export function Floor0ShelfScene({ items, imageSrc, opacity, blur, x, interactiv
     const canPanX = minX < maxX;
     const clampX = (v) => (canPanX ? Math.min(maxX, Math.max(minX, v)) : centerX);
     const curX = clampX(camX ?? centerX);
-    // 章の一覧（プレートあり）は、棚全体の真ん中を見る（上下には動かさない）
-    const rowCenterY = hasPlate ? (OVERVIEW.top + OVERVIEW.bottom) / 2 : (SHELF_ROWS[row].top + SHELF_ROWS[row].stand) / 2;
+    // 章の一覧（プレートあり）: 最初（0）はプレートを画面の上に合わせて見る。下の段へは各段の真ん中を見に行くが、
+    // 棚全体（OVERVIEW）の外は映さないよう上下の端で止める
+    const halfViewH = (view.h - topInset - bottomInset) / 2 / scale;
+    const plateMinY = OVERVIEW.top + halfViewH;
+    const plateMaxY = Math.max(plateMinY, OVERVIEW.bottom - halfViewH);
+    const plateRowY = (r) => Math.min(plateMaxY, Math.max(plateMinY, r === 0 ? plateMinY : (SHELF_ROWS[r].top + SHELF_ROWS[r].stand) / 2));
+    // 本の一覧: ふだんは見ている段の真ん中を見る。縦長のタブレットなど、2段より多く入る高い画面では、
+    // 見ている段を上に寄せて下の段まで見せる（段の真ん中に合わせると、上の空いた棚ばかり映るため）
+    const bookRowY = (r) => {
+        const mid = (SHELF_ROWS[r].top + SHELF_ROWS[r].stand) / 2;
+        if (halfViewH * 2 <= ROW_H * 2) return mid;
+        return Math.max(mid, SHELF_ROWS[r].top - 20 + halfViewH);
+    };
+    const rowCenterY = hasPlate ? plateRowY(row) : bookRowY(row);
 
     // 写真のどこを画面のどこに置くか: 見ている点（curX, rowCenterY）を、上下の余白を除いた範囲の真ん中に
     const areaCenterY = topInset + (view.h - topInset - bottomInset) / 2;
-    const targetTx = view.w / 2 - curX * scale;
-    const targetTy = areaCenterY - rowCenterY * scale;
+    // 写真が画面の外にはみ出して、端から後ろ（別の背景）がのぞかないよう、写真が画面を覆う範囲に収める
+    const imgWpx = SHELF_IMAGE_SIZE.w * scale;
+    const imgHpx = SHELF_IMAGE_SIZE.h * scale;
+    // ただし上だけは、上に固定したタブ・検索窓の高さまでは写真を下げてよい（そこは暗いグラデーションの下で、地の暗い色が見えるだけ）。
+    // スマホなどで写真の上端まで見ると、プレートがタブの下に隠れてしまうため
+    const clampCover = (v, size, viewSize, maxGap = 0) => Math.min(maxGap, Math.max(viewSize - size, v));
+    const targetTx = clampCover(view.w / 2 - curX * scale, imgWpx, view.w);
+    const targetTy = clampCover(areaCenterY - rowCenterY * scale, imgHpx, view.h, topInset);
     const tx = useMotionValue(targetTx);
     const ty = useMotionValue(targetTy);
     const firstMove = useRef(true);
@@ -192,13 +211,20 @@ export function Floor0ShelfScene({ items, imageSrc, opacity, blur, x, interactiv
     const can = {
         left: !atLeft || page > 0,
         right: !atRight || page < pageCount - 1,
-        up: !hasPlate && row > firstRow,
-        down: !hasPlate && row < lastRow,
+        up: row > firstRow && (!hasPlate || rowCenterY > plateMinY + 0.5),
+        down: row < lastRow && (!hasPlate || rowCenterY < plateMaxY - 0.5),
     };
     const move = (dir) => {
         if (!can[dir]) return;
-        if (dir === 'up') setRow(row - 1);
-        else if (dir === 'down') setRow(row + 1);
+        if (dir === 'up' || dir === 'down') {
+            // 章の一覧では上下の端で止めるので、見え方が変わる段まで進める（同じ所で矢印が空振りしないように）
+            const step = dir === 'up' ? -1 : 1;
+            let next = row + step;
+            if (hasPlate) {
+                while (next > firstRow && next < lastRow && Math.abs(plateRowY(next) - rowCenterY) < 0.5) next += step;
+            }
+            setRow(next);
+        }
         else if (dir === 'left') {
             if (!atLeft) setCamX(clampX(curX - SLOT_W));
             else { setPage(page - 1); setCamX(maxX); setRow(startRow); } // 前の棚（ページ）の右端へ
@@ -251,6 +277,7 @@ export function Floor0ShelfScene({ items, imageSrc, opacity, blur, x, interactiv
         <MotionDiv
             style={{
                 position: 'fixed', inset: 0, overflow: 'hidden',
+                background: '#120c07', // 写真を上に少し下げたときに見える地の色（上の暗いグラデーションになじむ色）
                 // 本の一覧のときは中身より手前（本を押せるように）。章の一覧などでは背景として中身の奥に置く
                 zIndex: listMode ? 1 : -1,
                 opacity, filter: blur, x,

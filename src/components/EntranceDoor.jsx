@@ -33,9 +33,11 @@ export const EntranceDoor = ({ scrollYProgress, label, onEnter }) => {
                             pointerEvents: buttonPointer,
                             padding: '16px 48px',
                             borderRadius: '40px',
-                            background: 'rgba(255,255,255,0.12)',
+                            // 白い扉など明るい写真の上でも読めるよう、うっすら暗い地に白い字
+                            background: 'rgba(40,30,20,0.4)',
                             color: '#fff',
-                            border: '1px solid rgba(255,255,255,0.3)',
+                            border: '1px solid rgba(255,255,255,0.5)',
+                            textShadow: '0 1px 4px rgba(0,0,0,0.5)',
                             fontSize: '1.1rem',
                             fontFamily: 'var(--font-jp)',
                             letterSpacing: '0.2em',
@@ -44,7 +46,7 @@ export const EntranceDoor = ({ scrollYProgress, label, onEnter }) => {
                             WebkitBackdropFilter: 'blur(16px)',
                             boxShadow: '0 4px 24px rgba(0,0,0,0.2)',
                         }}
-                        whileHover={{ scale: 1.05, background: 'rgba(255,255,255,0.2)' }}
+                        whileHover={{ scale: 1.05, background: 'rgba(40,30,20,0.55)' }}
                         whileTap={{ scale: 0.97 }}
                         onClick={handleOpen}
                     >

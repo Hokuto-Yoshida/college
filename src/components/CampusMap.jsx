@@ -135,7 +135,8 @@ export function CampusMap({ onSelectBuilding }) {
                 </h1>
                 <p style={{
                     margin: '8px 0 0', fontSize: isMobile ? '0.8rem' : '0.9rem', color: '#fff',
-                    opacity: isMobile ? 0.85 : 0.6, textShadow: isMobile ? '0 1px 6px rgba(0,0,0,0.6)' : 'none',
+                    // 明るい空の上でも読めるよう、パソコンでもスマホと同じく影を付ける
+                    opacity: 0.9, textShadow: '0 1px 6px rgba(0,0,0,0.65)', letterSpacing: '0.08em',
                 }}>
                     Select a building to enter
                 </p>

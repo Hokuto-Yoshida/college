@@ -600,10 +600,18 @@ const FLOOR0_TABLE_CSS = `
 .floor0-pick { position: absolute; top: 51%; width: 13%; transform: translate(-50%, -50%); }
 .floor0-pick-series { left: 33.5%; }
 .floor0-pick-chapter { left: 57.5%; }
+/* 縦長の画面: 縦に2冊並べる。札・表紙・下のタイトルが上下の本と重ならないよう、少し小さくして間を空ける */
 @media (max-aspect-ratio: 1/1) {
-    .floor0-pick { left: 45.6%; width: 10%; }
-    .floor0-pick-series { top: 33%; }
-    .floor0-pick-chapter { top: 64%; }
+    .floor0-pick { left: 45.6%; width: 7.5%; }
+    .floor0-pick-series { top: 34%; }
+    .floor0-pick-chapter { top: 72%; }
+}
+/* スマホを縦にした細長い画面: テーブルの天板に収まるよう、2冊を横に並べる */
+@media (max-aspect-ratio: 3/5) {
+    /* 下のタイトルの行数が違っても2冊の高さがそろうよう、上端（札）の位置でそろえる */
+    .floor0-pick { width: 7.5%; transform: translate(-50%, 0); }
+    .floor0-pick-series { left: 40.8%; top: 29%; }
+    .floor0-pick-chapter { left: 59.2%; top: 29%; }
 }
 `;
 
@@ -752,6 +760,15 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
     const { scrollY } = useScroll();
     const contentY = useTransform(scrollY, (v) => Math.min(Math.max(v, 0), floor0ShelfScrollDistance()));
 
+    // ページの高さを、背景がアップの本棚に切り替わりきる所（floor0ShelfScrollDistance）より下までスクロールできる高さにしておく。
+    // 本が少ないとページが短く、いちばん下までスクロールしても切り替わりの途中（中身やプレートが半透明・ぼやけたまま）で止まってしまうため
+    const [minPageHeight, setMinPageHeight] = useState(() => Math.ceil(floor0ShelfScrollDistance() + window.innerHeight) + 2);
+    useEffect(() => {
+        const onResize = () => setMinPageHeight(Math.ceil(floor0ShelfScrollDistance() + window.innerHeight) + 2);
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+    }, []);
+
     // 上に固定したタブ・検索窓は、中身が出てから押せるようにする（それまでは見えないので押せない）
     const [controlsActive, setControlsActive] = useState(() => progress.get() > 0.9);
     useMotionValueEvent(progress, 'change', (v) => setControlsActive(v > 0.9));
@@ -809,7 +826,22 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
     };
 
     // 検索窓。広い画面では2つのタブの間に、スマホではタブの下に置く
-    const searchInRow = !isMobile;
+    // スマホを横にした（背の低い）画面も、横幅はあるのでタブの間に置き、上の部分の高さを抑える
+    const searchInRow = !isMobile || isShort;
+    // 章の一覧から本の一覧に戻るボタン。検索窓と同じく、広い画面・横向きではタブの間に置く
+    const backButton = (
+        <button
+            onClick={() => setOpenSeriesId(null)}
+            style={{
+                display: 'inline-flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap',
+                padding: '8px 18px', borderRadius: '20px', background: 'rgba(0,0,0,0.45)',
+                border: '1px solid rgba(255,255,255,0.2)', color: 'white', cursor: 'pointer', fontSize: '0.8rem',
+                fontFamily: 'var(--font-jp)',
+            }}
+        >
+            <ArrowLeft size={14} /> 本の一覧に戻る
+        </button>
+    );
     const searchBox = (
                             <div style={{ display: 'flex', justifyContent: 'center', padding: '0 4px', marginTop: searchInRow ? 0 : isShort ? '6px' : '10px' }}>
                                 <div style={{ position: 'relative', width: '100%', maxWidth: '360px' }}>
@@ -853,6 +885,11 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
 
     return (
         <>
+            {/* ページの高さの下限（見えない。上の minPageHeight を参照） */}
+            {createPortal(
+                <div aria-hidden="true" style={{ position: 'absolute', top: 0, left: 0, width: '1px', height: `${minPageHeight}px`, pointerEvents: 'none', visibility: 'hidden' }} />,
+                document.body,
+            )}
             {/* 入った直後だけ出す案内（画面の下に固定） */}
             <motion.div style={{
                 position: 'fixed', left: 0, right: 0, bottom: '28px', zIndex: 4, pointerEvents: 'none',
@@ -897,10 +934,14 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                     <div style={{ display: 'flex', flexWrap: 'nowrap', justifyContent: 'center', alignItems: 'center', gap: isMobile ? '8px' : '24px' }}>
                         {FLOOR0_ZONES.map((zone, i) => (
                             <React.Fragment key={zone.en}>
-                            {/* 広い画面では、2つのタブの間に検索窓（本の一覧のときだけ。それ以外は同じ幅を空けてタブの位置を変えない） */}
+                            {/* 広い画面・横向きでは、2つのタブの間に検索窓（本の一覧）か「本の一覧に戻る」（章の一覧）。
+                                学びの準備室では同じ幅を空けたままにして、タブの位置を変えない */}
                             {i === 1 && searchInRow && (
-                                <div style={{ flex: '0 1 340px', minWidth: '180px', alignSelf: 'center', visibility: activeZone === 0 && !openSeries ? 'visible' : 'hidden' }}>
-                                    {searchBox}
+                                <div style={{
+                                    flex: '0 1 340px', minWidth: '180px', alignSelf: 'center', display: 'flex', justifyContent: 'center',
+                                    visibility: activeZone === 0 ? 'visible' : 'hidden',
+                                }}>
+                                    {openSeries ? backButton : <div style={{ width: '100%' }}>{searchBox}</div>}
                                 </div>
                             )}
                             <button
@@ -944,21 +985,8 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                             textAlign: 'center', textShadow: '0 2px 8px rgba(0,0,0,0.8)',
                             ...(isShort && { display: 'flex', alignItems: 'center', gap: '12px' }),
                         }}>
-                            {openSeries && (
-                                // 広い画面では戻るボタンを1行で置き、その下の真ん中にプレートを出す（横に並ぶとプレートが右にずれるため）
-                                <div style={{ display: isShort ? 'contents' : 'block' }}>
-                                <button
-                                    onClick={() => setOpenSeriesId(null)}
-                                    style={{
-                                        display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: isShort ? 0 : isMobile ? '8px' : '14px', whiteSpace: 'nowrap',
-                                        padding: '8px 18px', borderRadius: '20px', background: 'rgba(0,0,0,0.45)',
-                                        border: '1px solid rgba(255,255,255,0.2)', color: 'white', cursor: 'pointer', fontSize: '0.8rem',
-                                    }}
-                                >
-                                    <ArrowLeft size={14} /> 本の一覧に戻る
-                                </button>
-                                </div>
-                            )}
+                            {/* スマホ（縦）では、戻るボタンはタブの下（広い画面・横向きではタブの間） */}
+                            {openSeries && !searchInRow && <div style={{ marginBottom: isMobile ? '8px' : '14px' }}>{backButton}</div>}
                             {/* 章の一覧の見出し（本のタイトル・案内・注意書き）は、本棚の写真のアーチに掛けたプレートに書く（Floor0ShelfScene の plate） */}
                             {!openSeries && !isShort && (
                                 <p style={{ margin: 0, fontSize: isMobile ? '0.65rem' : '0.75rem', opacity: 0.6 }}>
@@ -970,7 +998,7 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                         {!openSeries && !searchInRow && searchBox}
                         </div>
                         {/* 背の低い画面では、注意書きは見出しの行の下に小さく1行で */}
-                        {isShort && (
+                        {isShort && !openSeries && (
                             <p style={{
                                 margin: '6px 0 0', fontSize: '0.62rem', opacity: 0.6, color: 'white', textAlign: 'center',
                                 fontFamily: 'var(--font-jp)', textShadow: '0 2px 8px rgba(0,0,0,0.8)',
@@ -1116,7 +1144,7 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                 <motion.div style={{
                     position: 'fixed', right: isMobile ? '8px' : '16px', bottom: isMobile ? '8px' : '12px', zIndex: 6,
                     maxWidth: isMobile ? 'calc(100vw - 16px)' : '460px', boxSizing: 'border-box',
-                    padding: '6px 10px', borderRadius: '6px', background: 'rgba(0,0,0,0.35)',
+                    padding: '6px 10px', borderRadius: '6px', background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)',
                     color: 'rgba(255,255,255,0.85)', fontFamily: 'var(--font-jp)',
                     fontSize: isMobile ? '0.55rem' : '0.62rem', lineHeight: 1.6,
                     opacity: contentOpacity, pointerEvents: 'none',

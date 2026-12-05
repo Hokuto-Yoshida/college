@@ -299,9 +299,12 @@ export const MainBuildingIntro = ({ onEnter, floors = [], onSelectFloor }) => {
                         style={{
                             padding: '14px 44px',
                             borderRadius: '40px',
-                            background: 'rgba(255,255,255,0.15)',
+                            // 白いドームの上でも読めるよう、うっすら暗い地に白い字
+                            background: 'rgba(40,30,20,0.42)',
                             color: '#fff',
-                            border: '1px solid rgba(255,255,255,0.4)',
+                            border: '1px solid rgba(255,255,255,0.55)',
+                            textShadow: '0 1px 4px rgba(0,0,0,0.5)',
+                            boxShadow: '0 4px 16px rgba(0,0,0,0.2)',
                             fontSize: '1rem',
                             fontWeight: 'bold',
                             cursor: 'pointer',

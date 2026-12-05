@@ -29,9 +29,12 @@ export function ScrollHint({ label = '下にスクロールしてください' }
                 animate={{ y: [0, 8, 0] }}
                 transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
                 style={{
-                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px',
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px',
                     color: 'white', fontFamily: 'var(--font-jp)', fontSize: '0.85rem', letterSpacing: '0.1em',
-                    textShadow: '0 2px 8px rgba(0,0,0,0.8)',
+                    textShadow: '0 1px 4px rgba(0,0,0,0.6)',
+                    // 明るい写真や白い靄の上でも読めるよう、うっすら暗い地を敷く
+                    padding: '8px 20px 6px', borderRadius: '18px',
+                    background: 'rgba(30,22,14,0.38)', backdropFilter: 'blur(4px)',
                 }}
             >
                 {label}

@@ -105,7 +105,7 @@ export const FloorIntro = ({ floor, onEnter }) => {
             />
 
             {/* スクロールコンテンツ */}
-            <div style={{ position: 'relative', zIndex: 10, paddingTop: '15vh', paddingBottom: '30vh' }}>
+            <div style={{ position: 'relative', zIndex: 10, paddingTop: '15vh', paddingBottom: '6vh' }}>{/* 最後の見出し（〇階・タイトル）が、スマホで2行になっても画面の上で切れないよう下の余白を控えめに */}
 
                 {/* Section 1: フロアテーマ */}
                 <motion.div style={sectionStyle}>

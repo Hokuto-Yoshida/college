@@ -1044,9 +1044,11 @@ function App() {
                       pointerEvents: 'auto',
                       padding: '16px 48px',
                       borderRadius: '40px',
-                      background: 'rgba(255,255,255,0.12)',
+                      // 白い扉など明るい写真の上でも読めるよう、うっすら暗い地に白い字
+                      background: 'rgba(40,30,20,0.4)',
                       color: '#fff',
-                      border: '1px solid rgba(255,255,255,0.3)',
+                      border: '1px solid rgba(255,255,255,0.5)',
+                      textShadow: '0 1px 4px rgba(0,0,0,0.5)',
                       fontSize: '1.1rem',
                       fontFamily: 'var(--font-jp)',
                       letterSpacing: '0.2em',
@@ -1055,7 +1057,7 @@ function App() {
                       WebkitBackdropFilter: 'blur(16px)',
                       boxShadow: '0 4px 24px rgba(0,0,0,0.2)',
                     }}
-                    whileHover={{ scale: 1.05, background: 'rgba(255,255,255,0.2)' }}
+                    whileHover={{ scale: 1.05, background: 'rgba(40,30,20,0.55)' }}
                     whileTap={{ scale: 0.97 }}
                     onClick={handleCurtainOpen}
                   >
@@ -1268,9 +1270,11 @@ function App() {
                       pointerEvents: 'auto',
                       padding: '16px 48px',
                       borderRadius: '40px',
-                      background: 'rgba(255,255,255,0.12)',
+                      // 白い扉など明るい写真の上でも読めるよう、うっすら暗い地に白い字
+                      background: 'rgba(40,30,20,0.4)',
                       color: '#fff',
-                      border: '1px solid rgba(255,255,255,0.3)',
+                      border: '1px solid rgba(255,255,255,0.5)',
+                      textShadow: '0 1px 4px rgba(0,0,0,0.5)',
                       fontSize: '1.1rem',
                       fontFamily: 'var(--font-jp)',
                       letterSpacing: '0.2em',
@@ -1279,7 +1283,7 @@ function App() {
                       WebkitBackdropFilter: 'blur(16px)',
                       boxShadow: '0 4px 24px rgba(0,0,0,0.2)',
                     }}
-                    whileHover={{ scale: 1.05, background: 'rgba(255,255,255,0.2)' }}
+                    whileHover={{ scale: 1.05, background: 'rgba(40,30,20,0.55)' }}
                     whileTap={{ scale: 0.97 }}
                     onClick={handleDoor7Open}
                   >
@@ -1497,9 +1501,11 @@ function App() {
                       pointerEvents: 'auto',
                       padding: '16px 48px',
                       borderRadius: '40px',
-                      background: 'rgba(255,255,255,0.12)',
+                      // 白い扉など明るい写真の上でも読めるよう、うっすら暗い地に白い字
+                      background: 'rgba(40,30,20,0.4)',
                       color: '#fff',
-                      border: '1px solid rgba(255,255,255,0.3)',
+                      border: '1px solid rgba(255,255,255,0.5)',
+                      textShadow: '0 1px 4px rgba(0,0,0,0.5)',
                       fontSize: '1.1rem',
                       fontFamily: 'var(--font-jp)',
                       letterSpacing: '0.2em',
@@ -1508,7 +1514,7 @@ function App() {
                       WebkitBackdropFilter: 'blur(16px)',
                       boxShadow: '0 4px 24px rgba(0,0,0,0.2)',
                     }}
-                    whileHover={{ scale: 1.05, background: 'rgba(255,255,255,0.2)' }}
+                    whileHover={{ scale: 1.05, background: 'rgba(40,30,20,0.55)' }}
                     whileTap={{ scale: 0.97 }}
                     onClick={handleDoor5Open}
                   >
@@ -1722,9 +1728,11 @@ function App() {
                       pointerEvents: 'auto',
                       padding: '16px 48px',
                       borderRadius: '40px',
-                      background: 'rgba(255,255,255,0.12)',
+                      // 白い扉など明るい写真の上でも読めるよう、うっすら暗い地に白い字
+                      background: 'rgba(40,30,20,0.4)',
                       color: '#fff',
-                      border: '1px solid rgba(255,255,255,0.3)',
+                      border: '1px solid rgba(255,255,255,0.5)',
+                      textShadow: '0 1px 4px rgba(0,0,0,0.5)',
                       fontSize: '1.1rem',
                       fontFamily: 'var(--font-jp)',
                       letterSpacing: '0.2em',
@@ -1733,7 +1741,7 @@ function App() {
                       WebkitBackdropFilter: 'blur(16px)',
                       boxShadow: '0 4px 24px rgba(0,0,0,0.2)',
                     }}
-                    whileHover={{ scale: 1.05, background: 'rgba(255,255,255,0.2)' }}
+                    whileHover={{ scale: 1.05, background: 'rgba(40,30,20,0.55)' }}
                     whileTap={{ scale: 0.97 }}
                     onClick={handleDoor4Open}
                   >
@@ -1931,9 +1939,11 @@ function App() {
                       pointerEvents: 'auto',
                       padding: '16px 48px',
                       borderRadius: '40px',
-                      background: 'rgba(255,255,255,0.12)',
+                      // 白い扉など明るい写真の上でも読めるよう、うっすら暗い地に白い字
+                      background: 'rgba(40,30,20,0.4)',
                       color: '#fff',
-                      border: '1px solid rgba(255,255,255,0.3)',
+                      border: '1px solid rgba(255,255,255,0.5)',
+                      textShadow: '0 1px 4px rgba(0,0,0,0.5)',
                       fontSize: '1.1rem',
                       fontFamily: 'var(--font-jp)',
                       letterSpacing: '0.2em',
@@ -1942,7 +1952,7 @@ function App() {
                       WebkitBackdropFilter: 'blur(16px)',
                       boxShadow: '0 4px 24px rgba(0,0,0,0.2)',
                     }}
-                    whileHover={{ scale: 1.05, background: 'rgba(255,255,255,0.2)' }}
+                    whileHover={{ scale: 1.05, background: 'rgba(40,30,20,0.55)' }}
                     whileTap={{ scale: 0.97 }}
                     onClick={handleDoor3Open}
                   >
@@ -2113,9 +2123,11 @@ function App() {
                       pointerEvents: 'auto',
                       padding: '16px 48px',
                       borderRadius: '40px',
-                      background: 'rgba(255,255,255,0.12)',
+                      // 白い扉など明るい写真の上でも読めるよう、うっすら暗い地に白い字
+                      background: 'rgba(40,30,20,0.4)',
                       color: '#fff',
-                      border: '1px solid rgba(255,255,255,0.3)',
+                      border: '1px solid rgba(255,255,255,0.5)',
+                      textShadow: '0 1px 4px rgba(0,0,0,0.5)',
                       fontSize: '1.1rem',
                       fontFamily: 'var(--font-jp)',
                       letterSpacing: '0.2em',
@@ -2124,7 +2136,7 @@ function App() {
                       WebkitBackdropFilter: 'blur(16px)',
                       boxShadow: '0 4px 24px rgba(0,0,0,0.2)',
                     }}
-                    whileHover={{ scale: 1.05, background: 'rgba(255,255,255,0.2)' }}
+                    whileHover={{ scale: 1.05, background: 'rgba(40,30,20,0.55)' }}
                     whileTap={{ scale: 0.97 }}
                     onClick={handleDoor2Open}
                   >
@@ -2471,7 +2483,11 @@ function App() {
                     {/* 左上の階の表示（「7階」など）。0階は背景の広間・本棚を見せたいので出さない */}
                     {activeFloor.id !== '0F' && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-                        <span style={{ fontSize: '3rem', fontWeight: 'bold', color: activeFloor.color, lineHeight: 1 }}>
+                        <span style={{
+                          fontSize: '3rem', fontWeight: 'bold', color: activeFloor.color, lineHeight: 1,
+                          // 白い廊下（2階など）の上でも読めるよう、輪郭に薄い影
+                          textShadow: '0 1px 2px rgba(0,0,0,0.45), 0 2px 12px rgba(0,0,0,0.35)',
+                        }}>
                           {floorLabel(activeFloor.id)}
                         </span>
                       </div>

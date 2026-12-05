@@ -294,9 +294,11 @@ export const IntroSequence = ({ onEnter }) => {
                         style={{
                             padding: '16px 48px',
                             borderRadius: '40px',
-                            background: 'rgba(255,255,255,0.12)',
+                            // 明るい写真の上でも読めるよう、うっすら暗い地に白い字
+                            background: 'rgba(40,30,20,0.42)',
                             color: '#fff',
-                            border: '1px solid rgba(255,255,255,0.35)',
+                            border: '1px solid rgba(255,255,255,0.55)',
+                            textShadow: '0 1px 4px rgba(0,0,0,0.5)',
                             fontSize: '1.1rem',
                             fontWeight: 'bold',
                             cursor: 'pointer',
