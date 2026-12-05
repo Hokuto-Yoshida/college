@@ -25,6 +25,7 @@ import imgClassroom from '../assets/virtual_classroom.png';
 import lectureBg from '../assets/lecture_bg2.png';
 import lectureBg7F from '../assets/lecture_bg_7f.png';
 import floor0ChapterCover from '../assets/floor0_chapter_cover.jpg'; // 0F の章（チャプター）の本の表紙。全章共通
+import floor0PlateImage from '../assets/floor_0f_plate.jpg'; // 0F 章の一覧の見出しを書く真鍮のプレート
 import floor0ShelfImage from '../assets/floor_0f_shelf.png'; // 0F のアップの本棚（本を並べる棚。App の背景の最後の1枚と同じ写真）
 import { Floor0ShelfScene } from './Floor0ShelfScene';
 
@@ -428,9 +429,9 @@ const FLOOR0_CONTROLS_TOP = 78;
 const FLOOR0_CONTROLS_TOP_WIDE = 18;
 const FLOOR0_CONTROLS_CSS = `
 .floor0-controls { padding-top: ${FLOOR0_CONTROLS_TOP}px; }
-@media (min-width: 1100px) { .floor0-controls { padding-top: ${FLOOR0_CONTROLS_TOP_WIDE}px; } }
+@media (min-width: 1440px) { .floor0-controls { padding-top: ${FLOOR0_CONTROLS_TOP_WIDE}px; } }
 /* スマホを横にした（背の低い）画面: 上下が狭いので、横幅が足りればタブを右上のボタンと同じ高さに上げる */
-@media (max-height: 500px) and (min-width: 700px) { .floor0-controls { padding-top: ${FLOOR0_CONTROLS_TOP_WIDE}px; } }
+@media (max-height: 500px) and (min-width: 1440px) { .floor0-controls { padding-top: ${FLOOR0_CONTROLS_TOP_WIDE}px; } }
 .floor0-controls-on button, .floor0-controls-on input { pointer-events: auto; }
 `;
 
@@ -807,116 +808,10 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
         setTimeout(() => setTransitioningBook(null), 2500);
     };
 
-    return (
-        <>
-            {/* 入った直後だけ出す案内（画面の下に固定） */}
-            <motion.div style={{
-                position: 'fixed', left: 0, right: 0, bottom: '28px', zIndex: 4, pointerEvents: 'none',
-                display: 'flex', justifyContent: 'center', opacity: scrollHintOpacity,
-            }}>
-                <motion.div
-                    animate={{ y: [0, 8, 0] }}
-                    transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                    style={{
-                        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px',
-                        color: 'white', fontFamily: 'var(--font-jp)', fontSize: '0.85rem', letterSpacing: '0.1em',
-                        textShadow: '0 2px 8px rgba(0,0,0,0.8)',
-                    }}
-                >
-                    スクロールして本棚へ
-                    <ChevronRight size={20} style={{ transform: 'rotate(90deg)' }} />
-                </motion.div>
-            </motion.div>
-
-            {/* タブ・見出し・注意書き・検索窓は、元の並びのまま画面の上の中央（右上のボタンの下）に固定し、スクロールで流さない。
-                親に transform がかかっていると fixed がずれるので body に直接出す */}
-            {createPortal(
-                <motion.div
-                    ref={controlsRef}
-                    className={controlsActive ? 'floor0-controls floor0-controls-on' : 'floor0-controls'}
-                    style={{
-                        // 背景の帯は敷かない。透明なところは下を流れる本を押せるよう素通しにし、ボタン・検索窓だけ押せるようにする（.floor0-controls-on）
-                        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 6,
-                        opacity: contentOpacity, pointerEvents: 'none',
-                        paddingLeft: '16px', paddingRight: '16px', paddingBottom: '12px', // 上の余白は FLOOR0_CONTROLS_CSS（画面幅で変える）
-                    }}
-                >
-                    <style>{FLOOR0_CONTROLS_CSS}</style>
-                    {/* ゾーン切り替えのタブ（横スクロール・スワイプでも切り替わる） */}
-                    <div style={{ display: 'flex', flexWrap: isMobile ? 'nowrap' : 'wrap', justifyContent: 'center', gap: isMobile ? '8px' : '14px' }}>
-                        {FLOOR0_ZONES.map((zone, i) => (
-                            <button
-                                key={zone.en}
-                                onClick={() => scrollToZone(i)}
-                                aria-pressed={activeZone === i}
-                                style={{
-                                    position: 'relative', display: 'inline-flex', alignItems: 'center', minWidth: 0,
-                                    padding: isMobile ? '6px 16px' : '7px 30px',
-                                    border: 'none', background: 'none', cursor: 'pointer',
-                                    fontFamily: 'var(--font-jp)', color: 'white',
-                                }}
-                            >
-                                {/* 形: 右上の「大学ルームマップ」（角の丸いボタン）と見分けがつくよう、斜めの平行四辺形にする。
-                                    色: どちらも同じ緑。いま見ている方は透かし（薄く塗って枠線）、もう一方は塗りつぶしで見分ける */}
-                                <span aria-hidden="true" style={{
-                                    position: 'absolute', inset: 0, transform: 'skewX(-18deg)', borderRadius: '3px',
-                                    background: activeZone === i ? 'rgba(90,162,142,0.3)' : 'rgb(90,162,142)',
-                                    border: '1px solid rgb(90,162,142)',
-                                    backdropFilter: activeZone === i ? 'blur(6px)' : undefined,
-                                    boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
-                                }} />
-                                <span style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.3, textShadow: '0 1px 3px rgba(0,0,0,0.35)' }}>
-                                    {/* 英字は小さく、日本語を大きく */}
-                                    <span style={{ fontSize: isMobile ? '0.5rem' : '0.62rem', letterSpacing: '0.06em', whiteSpace: 'nowrap', opacity: 0.95 }}>{zone.en}</span>
-                                    <span style={{ fontSize: isMobile ? '0.78rem' : '0.95rem', fontWeight: 'bold', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>{zone.ja}</span>
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-
-                    {/* 本棚ゾーンの見出し・注意書きと、検索窓（本の一覧のとき）/ 本の一覧に戻る（章の一覧のとき） */}
-                    {activeZone === 0 && (
-                        <>
-                        <div style={isShort ? {
-                            // 背の低い画面: 見出し（と戻るボタン）・検索窓を1行に並べる
-                            display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '6px 16px', marginTop: '8px',
-                        } : undefined}>
-                        <div style={{
-                            marginTop: isShort ? 0 : isMobile ? '10px' : '20px', color: 'white', fontFamily: 'var(--font-jp)',
-                            textAlign: 'center', textShadow: '0 2px 8px rgba(0,0,0,0.8)',
-                            ...(isShort && { display: 'flex', alignItems: 'center', gap: '12px' }),
-                        }}>
-                            {openSeries && (
-                                <button
-                                    onClick={() => setOpenSeriesId(null)}
-                                    style={{
-                                        display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: isShort ? 0 : isMobile ? '8px' : '14px', whiteSpace: 'nowrap',
-                                        padding: '8px 18px', borderRadius: '20px', background: 'rgba(0,0,0,0.45)',
-                                        border: '1px solid rgba(255,255,255,0.2)', color: 'white', cursor: 'pointer', fontSize: '0.8rem',
-                                    }}
-                                >
-                                    <ArrowLeft size={14} /> 本の一覧に戻る
-                                </button>
-                            )}
-                            {/* 見出しは章の一覧（本を開いたとき）だけ。本の一覧では「地下書庫」「読みたい本を選んでください」は出さない */}
-                            {openSeries && (
-                                <h3 style={{ margin: isShort ? 0 : isMobile ? '0 0 4px' : '0 0 8px', fontSize: isMobile ? '1.05rem' : '1.2rem', fontWeight: 'bold', color: 'var(--floor-0)' }}>
-                                    {openSeries.title}
-                                </h3>
-                            )}
-                            {openSeries && !isShort && (
-                                <p style={{ margin: 0, fontSize: isMobile ? '0.8rem' : '0.85rem', opacity: 0.75 }}>
-                                    読みたい章を選んでください
-                                </p>
-                            )}
-                            {!isShort && (
-                                <p style={{ margin: openSeries ? (isMobile ? '6px 0 0' : '10px 0 0') : 0, fontSize: isMobile ? '0.65rem' : '0.75rem', opacity: 0.6 }}>
-                                    {FLOOR0_COPY_NOTICE}
-                                </p>
-                            )}
-                        </div>
-                        {!openSeries && (
-                            <div style={{ display: 'flex', justifyContent: 'center', padding: '0 4px', marginTop: isShort ? 0 : isMobile ? '10px' : '20px', ...(isShort && { flex: '0 1 300px' }) }}>
+    // 検索窓。広い画面では2つのタブの間に、スマホではタブの下に置く
+    const searchInRow = !isMobile;
+    const searchBox = (
+                            <div style={{ display: 'flex', justifyContent: 'center', padding: '0 4px', marginTop: searchInRow ? 0 : isShort ? '6px' : '10px' }}>
                                 <div style={{ position: 'relative', width: '100%', maxWidth: '360px' }}>
                                     <input
                                         type="search"
@@ -954,7 +849,143 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                                     .floor0-search:focus { border-color: var(--floor-0); }
                                 `}</style>
                             </div>
-                        )}
+    );
+
+    return (
+        <>
+            {/* 入った直後だけ出す案内（画面の下に固定） */}
+            <motion.div style={{
+                position: 'fixed', left: 0, right: 0, bottom: '28px', zIndex: 4, pointerEvents: 'none',
+                display: 'flex', justifyContent: 'center', opacity: scrollHintOpacity,
+            }}>
+                <motion.div
+                    animate={{ y: [0, 8, 0] }}
+                    transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                    style={{
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px',
+                        color: 'white', fontFamily: 'var(--font-jp)', fontSize: '0.85rem', letterSpacing: '0.1em',
+                        textShadow: '0 2px 8px rgba(0,0,0,0.8)',
+                    }}
+                >
+                    スクロールして本棚へ
+                    <ChevronRight size={20} style={{ transform: 'rotate(90deg)' }} />
+                </motion.div>
+            </motion.div>
+
+            {/* タブ・見出し・注意書き・検索窓は、元の並びのまま画面の上の中央（右上のボタンの下）に固定し、スクロールで流さない。
+                親に transform がかかっていると fixed がずれるので body に直接出す */}
+            {createPortal(
+                <motion.div
+                    ref={controlsRef}
+                    className={controlsActive ? 'floor0-controls floor0-controls-on' : 'floor0-controls'}
+                    style={{
+                        // 背景の帯は敷かない。透明なところは下を流れる本を押せるよう素通しにし、ボタン・検索窓だけ押せるようにする（.floor0-controls-on）
+                        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 6,
+                        opacity: contentOpacity, pointerEvents: 'none',
+                        paddingLeft: '16px', paddingRight: '16px', paddingBottom: '12px', // 上の余白は FLOOR0_CONTROLS_CSS（画面幅で変える）
+                    }}
+                >
+                    <style>{FLOOR0_CONTROLS_CSS}</style>
+                    {/* ゾーン切り替えのタブ（横スクロール・スワイプでも切り替わる） */}
+                    <div style={{ display: 'flex', flexWrap: 'nowrap', justifyContent: 'center', alignItems: 'center', gap: isMobile ? '8px' : '24px' }}>
+                        {FLOOR0_ZONES.map((zone, i) => (
+                            <React.Fragment key={zone.en}>
+                            {/* 広い画面では、2つのタブの間に検索窓（本の一覧のときだけ。それ以外は同じ幅を空けてタブの位置を変えない） */}
+                            {i === 1 && searchInRow && (
+                                <div style={{ flex: '0 1 340px', minWidth: '180px', alignSelf: 'center', visibility: activeZone === 0 && !openSeries ? 'visible' : 'hidden' }}>
+                                    {searchBox}
+                                </div>
+                            )}
+                            <button
+                                onClick={() => scrollToZone(i)}
+                                aria-pressed={activeZone === i}
+                                style={{
+                                    position: 'relative', display: 'inline-flex', alignItems: 'center', minWidth: 0,
+                                    padding: isMobile ? '6px 16px' : '7px 30px',
+                                    border: 'none', background: 'none', cursor: 'pointer',
+                                    fontFamily: 'var(--font-jp)', color: 'white',
+                                }}
+                            >
+                                {/* 形: 右上の「大学ルームマップ」（角の丸いボタン）と見分けがつくよう、斜めの平行四辺形にする。
+                                    色: どちらも同じ緑。いま開いている方は塗りつぶし、もう一方は透かし（薄く塗って枠線）で見分ける */}
+                                <span aria-hidden="true" style={{
+                                    position: 'absolute', inset: 0, transform: 'skewX(-18deg)', borderRadius: '3px',
+                                    background: activeZone === i ? 'rgb(90,162,142)' : 'rgba(90,162,142,0.3)',
+                                    border: '1px solid rgb(90,162,142)',
+                                    backdropFilter: activeZone === i ? undefined : 'blur(6px)',
+                                    boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
+                                }} />
+                                <span style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.3, textShadow: '0 1px 3px rgba(0,0,0,0.35)' }}>
+                                    {/* 英字は小さく、日本語を大きく */}
+                                    <span style={{ fontSize: isMobile ? '0.5rem' : '0.62rem', letterSpacing: '0.06em', whiteSpace: 'nowrap', opacity: 0.95 }}>{zone.en}</span>
+                                    <span style={{ fontSize: isMobile ? '0.78rem' : '0.95rem', fontWeight: 'bold', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>{zone.ja}</span>
+                                </span>
+                            </button>
+                            </React.Fragment>
+                        ))}
+                    </div>
+
+                    {/* 本棚ゾーンの見出し・注意書きと、検索窓（本の一覧のとき）/ 本の一覧に戻る（章の一覧のとき） */}
+                    {activeZone === 0 && (
+                        <>
+                        <div style={isShort ? {
+                            // 背の低い画面: 見出し（と戻るボタン）・検索窓を1行に並べる
+                            display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '6px 16px', marginTop: '8px',
+                        } : undefined}>
+                        <div style={{
+                            marginTop: isShort ? 0 : isMobile ? '10px' : '20px', color: 'white', fontFamily: 'var(--font-jp)',
+                            textAlign: 'center', textShadow: '0 2px 8px rgba(0,0,0,0.8)',
+                            ...(isShort && { display: 'flex', alignItems: 'center', gap: '12px' }),
+                        }}>
+                            {openSeries && (
+                                <button
+                                    onClick={() => setOpenSeriesId(null)}
+                                    style={{
+                                        display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: isShort ? 0 : isMobile ? '8px' : '14px', whiteSpace: 'nowrap',
+                                        padding: '8px 18px', borderRadius: '20px', background: 'rgba(0,0,0,0.45)',
+                                        border: '1px solid rgba(255,255,255,0.2)', color: 'white', cursor: 'pointer', fontSize: '0.8rem',
+                                    }}
+                                >
+                                    <ArrowLeft size={14} /> 本の一覧に戻る
+                                </button>
+                            )}
+                            {/* 見出しは章の一覧（本を開いたとき）だけ。本の一覧では「地下書庫」「読みたい本を選んでください」は出さない */}
+                            {openSeries && isShort && (
+                                <h3 style={{ margin: 0, fontSize: isMobile ? '1.05rem' : '1.2rem', fontWeight: 'bold', color: 'var(--floor-0)' }}>
+                                    {openSeries.title}
+                                </h3>
+                            )}
+                            {/* 章の一覧では、本のタイトル・案内・注意書きを真鍮のプレートに書く（四隅のねじを避けて内側に） */}
+                            {openSeries && !isShort && (
+                                <div style={{
+                                    display: 'inline-flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                                    width: isMobile ? 'calc(100vw - 32px)' : 'min(560px, calc(100vw - 48px))', aspectRatio: '3 / 1',
+                                    boxSizing: 'border-box', padding: isMobile ? '0 9%' : '0 8%',
+                                    background: `center / 100% 100% no-repeat url(${floor0PlateImage})`,
+                                    boxShadow: '0 6px 18px rgba(0,0,0,0.55)', textShadow: 'none',
+                                }}>
+                                    <h3 style={{
+                                        margin: 0, fontSize: isMobile ? '1.05rem' : '1.45rem', fontWeight: 'bold',
+                                        color: 'rgb(90,162,142)', letterSpacing: '0.04em', lineHeight: 1.35,
+                                    }}>
+                                        {openSeries.title}
+                                    </h3>
+                                    <p style={{ margin: isMobile ? '6px 0 0' : '12px 0 0', fontSize: isMobile ? '0.78rem' : '0.95rem', color: '#2b2416' }}>
+                                        読みたい章を選んでください
+                                    </p>
+                                    <p style={{ margin: isMobile ? '4px 0 0' : '8px 0 0', fontSize: isMobile ? '0.6rem' : '0.72rem', color: 'rgba(43,36,22,0.6)' }}>
+                                        {FLOOR0_COPY_NOTICE}
+                                    </p>
+                                </div>
+                            )}
+                            {!openSeries && !isShort && (
+                                <p style={{ margin: 0, fontSize: isMobile ? '0.65rem' : '0.75rem', opacity: 0.6 }}>
+                                    {FLOOR0_COPY_NOTICE}
+                                </p>
+                            )}
+                        </div>
+                        {/* スマホでは検索窓をタブの下に置く（広い画面ではタブの間） */}
+                        {!openSeries && !searchInRow && searchBox}
                         </div>
                         {/* 背の低い画面では、注意書きは見出しの行の下に小さく1行で */}
                         {isShort && (
