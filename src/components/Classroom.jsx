@@ -1149,11 +1149,14 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                                 />
                             )}
                         </div>
+                        {/* 無断転載禁止の注意書きは、本の下ではなく画面の右下（本の横）に出す */}
                         <p style={{
-                            margin: '20px 0 0', flexShrink: 0, color: 'white', opacity: 0.55, position: 'relative', zIndex: 2, pointerEvents: 'none',
-                            fontSize: '0.75rem', fontFamily: 'var(--font-jp)', textAlign: 'center',
+                            position: 'fixed', right: isMobile ? '12px' : '28px', bottom: isMobile ? '12px' : '28px',
+                            margin: 0, color: 'white', opacity: 0.7, zIndex: 2, pointerEvents: 'none',
+                            fontSize: isMobile ? '0.7rem' : '0.95rem', letterSpacing: '0.08em',
+                            fontFamily: 'var(--font-jp)', textAlign: 'right',
                         }}>
-                            {FLOOR0_COPY_NOTICE}
+                            {FLOOR0_COPY_NOTICE.replace(/^※/, '')}
                         </p>
                     </motion.div>
                 )}

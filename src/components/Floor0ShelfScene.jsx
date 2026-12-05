@@ -12,14 +12,16 @@ const MotionDiv = motion.div;
 // 本棚の写真（src/assets/floor_0f_shelf.png, 1536×1024）の中の、本を置ける場所（写真のピクセル）
 const SHELF_IMAGE_SIZE = { w: 1536, h: 1024 };
 const SHELF_INNER = { left: 455, right: 1090 }; // 棚の内側の左右の端
-// 本を置く4段: top = その段の天井（上の棚板の下）、stand = 本を立てる棚板の上面
+// 本を置く5段: top = その段の天井（上の棚板の下）、stand = 本を立てる棚板の上面
+// いちばん上の段はアーチの中（いちばん上の棚板の上）。アーチの丸みに本がかからないよう、左右を少し内側に寄せる
 const SHELF_ROWS = [
+    { top: 110, stand: 228, left: 490, right: 1055 },
     { top: 250, stand: 357 },
     { top: 386, stand: 497 },
     { top: 512, stand: 630 },
     { top: 646, stand: 749 },
 ];
-const BOOKS_PER_ROW = 7;
+const BOOKS_PER_ROW = 6;
 const BOOKS_PER_PAGE = BOOKS_PER_ROW * SHELF_ROWS.length; // これを超えたら次のページ（次の棚）に並べる
 const BOOK_H = 84; // 本の高さ（写真のピクセル。いちばん低い段にも収まる大きさ）
 const BOOK_W = BOOK_H / 1.47; // 表紙の縦横比に合わせる
@@ -41,7 +43,9 @@ function slotPositions(count) {
         const inRow = Math.min(BOOKS_PER_ROW, count - (row - firstRow) * BOOKS_PER_ROW);
         const col = i % BOOKS_PER_ROW;
         const offset = (BOOKS_PER_ROW - inRow) / 2; // 途中までの段は真ん中に寄せる
-        const cx = SHELF_INNER.left + SLOT_W * (col + offset + 0.5);
+        const left = SHELF_ROWS[row].left ?? SHELF_INNER.left;
+        const right = SHELF_ROWS[row].right ?? SHELF_INNER.right;
+        const cx = left + ((right - left) / BOOKS_PER_ROW) * (col + offset + 0.5);
         positions.push({ row, x: cx - BOOK_W / 2, y: SHELF_ROWS[row].stand - BOOK_H });
     }
     return positions;

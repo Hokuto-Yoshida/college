@@ -30,17 +30,40 @@ const mirrorPointer = (pageFlip) => {
     ui.__mirrored = true;
 };
 
+// 本文ページに重ねる透かし文字。見開きで左のページに「Asami」、右のページに「Kuru」を、
+// 綴じ目に寄せて出す（右綴じなので、PDFの奇数ページが右、偶数ページが左になる）
+const Watermark = ({ pageNumber }) => {
+    const isRight = pageNumber % 2 === 1;
+    return (
+        <div
+            aria-hidden="true"
+            style={{
+                position: 'absolute', left: 0, right: 0, bottom: '9%',
+                padding: '0 6%', boxSizing: 'border-box',
+                textAlign: isRight ? 'left' : 'right',
+                fontFamily: '"Helvetica Neue", Arial, sans-serif', fontWeight: 700,
+                fontSize: '22cqw', lineHeight: 1, letterSpacing: '0.02em',
+                color: 'rgba(0,0,0,0.09)',
+                pointerEvents: 'none', userSelect: 'none', whiteSpace: 'nowrap',
+            }}
+        >
+            {isRight ? 'Kuru' : 'Asami'}
+        </div>
+    );
+};
+
 // 本文ページ（PDFの1ページをcanvasでレンダリングした画像）
 const PdfPage = React.forwardRef(({ imageUrl, pageNumber }, ref) => (
     <div ref={ref} style={FILL}>
         <div style={{ ...FILL, overflow: 'hidden' }}>
-            <div style={{ background: '#fdfaf2', ...FILL, overflow: 'hidden', transform: MIRROR }}>
+            <div style={{ background: '#fdfaf2', ...FILL, overflow: 'hidden', transform: MIRROR, position: 'relative', containerType: 'size' }}>
                 <img
                     src={imageUrl}
                     alt={`page ${pageNumber}`}
                     draggable={false}
                     style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', userSelect: 'none' }}
                 />
+                <Watermark pageNumber={pageNumber} />
             </div>
         </div>
     </div>
