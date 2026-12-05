@@ -53,7 +53,17 @@ function slotPositions(count) {
 
 // 画面の大きさから、カメラの寄り具合（写真 1px が画面の何 px か）を決める
 // 1段が見える範囲の高さの半分ほどになるように寄る（寄りすぎると写真がぼやけるため）。縦長の画面では、横に本が2冊ほど見える程度にとどめる
+// パソコンなど横に広い画面（この幅以上）では、寄り具合を横幅で決める
+const WIDE_VIEW_MIN_W = 768;
+// 横に広い画面で、画面の横幅に見える本の冊数（ふつうの段の本の間隔で数えて）。どのパソコンでも同じ見え方になるようにする
+const WIDE_VISIBLE_SLOTS = 4.9;
 function cameraScale(viewW, viewH) {
+    if (viewW >= WIDE_VIEW_MIN_W) {
+        const byWidth = viewW / (SLOT_W * WIDE_VISIBLE_SLOTS);
+        // 横に長く背の低いウィンドウでは、1段（本の高さ＋上下の少しの余白）が縦に収まるところまでにとどめる
+        const fitRow = viewH / (ROW_H * 1.15);
+        return Math.min(byWidth, fitRow);
+    }
     const byHeight = (viewH * 0.5) / ROW_H;
     const byWidth = viewW / (SLOT_W * 2.2);
     const cover = Math.max(viewW / SHELF_IMAGE_SIZE.w, viewH / SHELF_IMAGE_SIZE.h); // 写真が画面を覆いきる最小の寄り

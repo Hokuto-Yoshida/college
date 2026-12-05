@@ -886,6 +886,13 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                     }}
                 >
                     <style>{FLOOR0_CONTROLS_CSS}</style>
+                    {/* 本棚ゾーンでは、タブ・検索窓のうしろを上から下へうっすら暗くする。
+                        上の段の本が検索窓の下にもぐり込んでも、くっきり重ならず自然に暗く溶けて見えるように（下に少しはみ出してぼかす） */}
+                    <div aria-hidden="true" style={{
+                        position: 'absolute', left: 0, right: 0, top: 0, bottom: '-48px', zIndex: -1, pointerEvents: 'none',
+                        background: 'linear-gradient(to bottom, rgba(12,8,4,0.82) 0%, rgba(12,8,4,0.6) 55%, rgba(12,8,4,0) 100%)',
+                        opacity: activeZone === 0 ? 1 : 0, transition: 'opacity 0.4s ease',
+                    }} />
                     {/* ゾーン切り替えのタブ（横スクロール・スワイプでも切り替わる） */}
                     <div style={{ display: 'flex', flexWrap: 'nowrap', justifyContent: 'center', alignItems: 'center', gap: isMobile ? '8px' : '24px' }}>
                         {FLOOR0_ZONES.map((zone, i) => (
@@ -938,6 +945,8 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                             ...(isShort && { display: 'flex', alignItems: 'center', gap: '12px' }),
                         }}>
                             {openSeries && (
+                                // 広い画面では戻るボタンを1行で置き、その下の真ん中にプレートを出す（横に並ぶとプレートが右にずれるため）
+                                <div style={{ display: isShort ? 'contents' : 'block' }}>
                                 <button
                                     onClick={() => setOpenSeriesId(null)}
                                     style={{
@@ -948,6 +957,7 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                                 >
                                     <ArrowLeft size={14} /> 本の一覧に戻る
                                 </button>
+                                </div>
                             )}
                             {/* 見出しは章の一覧（本を開いたとき）だけ。本の一覧では「地下書庫」「読みたい本を選んでください」は出さない */}
                             {openSeries && isShort && (
@@ -967,6 +977,8 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                                     <h3 style={{
                                         margin: 0, fontSize: isMobile ? '1.05rem' : '1.45rem', fontWeight: 'bold',
                                         color: 'rgb(90,162,142)', letterSpacing: '0.04em', lineHeight: 1.35,
+                                        // 言葉の途中（「マ／インド」など）で折り返さず、空白のところで折り返す
+                                        wordBreak: 'keep-all', overflowWrap: 'anywhere', textWrap: 'balance',
                                     }}>
                                         {openSeries.title}
                                     </h3>

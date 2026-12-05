@@ -11,6 +11,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { getAdminPassword } from './data/adminAuth';
 import { IntroSequence } from './components/IntroSequence';
+import { ScrollHint } from './components/ScrollHint';
 import { MainBuildingIntro } from './components/MainBuildingIntro';
 import { FloorIntro } from './components/FloorIntro';
 import { Floor2Intro } from './components/Floor2Intro';
@@ -657,13 +658,17 @@ function App() {
   if (showIntro) {
     const introImages = [imgExterior, viewRoof, imgStairsSky, viewHigh, imgLab];
     return (
-      <IntroSequence
-        images={introImages}
-        onEnter={() => {
-          setShowIntro(false);
-          window.scrollTo(0, 0);
-        }}
-      />
+      <>
+        <IntroSequence
+          images={introImages}
+          onEnter={() => {
+            setShowIntro(false);
+            window.scrollTo(0, 0);
+          }}
+        />
+        {/* スクロールで流れる画面の下に「下にスクロールしてください」 */}
+        <ScrollHint />
+      </>
     );
   }
 
@@ -693,6 +698,14 @@ function App() {
           onClose={() => setIsAdminMode(false)}
         />
       )}
+
+      {/* 本館の入り口・各階の入り口（スクロールで流れる画面）の下に「下にスクロールしてください」。
+          画面が変わったら出し直す（key） */}
+      {showMainIntro && currentBuildingId === 'main' ? (
+        <ScrollHint key="main-intro" />
+      ) : showFloorIntro && activeFloor ? (
+        <ScrollHint key={`floor-intro-${activeFloor.id}`} />
+      ) : null}
 
       {/* VIEW CONTENT */}
       {showMainIntro && currentBuildingId === 'main' ? (
