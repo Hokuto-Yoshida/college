@@ -959,37 +959,7 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                                 </button>
                                 </div>
                             )}
-                            {/* 見出しは章の一覧（本を開いたとき）だけ。本の一覧では「地下書庫」「読みたい本を選んでください」は出さない */}
-                            {openSeries && isShort && (
-                                <h3 style={{ margin: 0, fontSize: isMobile ? '1.05rem' : '1.2rem', fontWeight: 'bold', color: 'var(--floor-0)' }}>
-                                    {openSeries.title}
-                                </h3>
-                            )}
-                            {/* 章の一覧では、本のタイトル・案内・注意書きを真鍮のプレートに書く（四隅のねじを避けて内側に） */}
-                            {openSeries && !isShort && (
-                                <div style={{
-                                    display: 'inline-flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                                    width: isMobile ? 'calc(100vw - 32px)' : 'min(560px, calc(100vw - 48px))', aspectRatio: '3 / 1',
-                                    boxSizing: 'border-box', padding: isMobile ? '0 9%' : '0 8%',
-                                    background: `center / 100% 100% no-repeat url(${floor0PlateImage})`,
-                                    boxShadow: '0 6px 18px rgba(0,0,0,0.55)', textShadow: 'none',
-                                }}>
-                                    <h3 style={{
-                                        margin: 0, fontSize: isMobile ? '1.05rem' : '1.45rem', fontWeight: 'bold',
-                                        color: 'rgb(90,162,142)', letterSpacing: '0.04em', lineHeight: 1.35,
-                                        // 言葉の途中（「マ／インド」など）で折り返さず、空白のところで折り返す
-                                        wordBreak: 'keep-all', overflowWrap: 'anywhere', textWrap: 'balance',
-                                    }}>
-                                        {openSeries.title}
-                                    </h3>
-                                    <p style={{ margin: isMobile ? '6px 0 0' : '12px 0 0', fontSize: isMobile ? '0.78rem' : '0.95rem', color: '#2b2416' }}>
-                                        読みたい章を選んでください
-                                    </p>
-                                    <p style={{ margin: isMobile ? '4px 0 0' : '8px 0 0', fontSize: isMobile ? '0.6rem' : '0.72rem', color: 'rgba(43,36,22,0.6)' }}>
-                                        {FLOOR0_COPY_NOTICE}
-                                    </p>
-                                </div>
-                            )}
+                            {/* 章の一覧の見出し（本のタイトル・案内・注意書き）は、本棚の写真のアーチに掛けたプレートに書く（Floor0ShelfScene の plate） */}
                             {!openSeries && !isShort && (
                                 <p style={{ margin: 0, fontSize: isMobile ? '0.65rem' : '0.75rem', opacity: 0.6 }}>
                                     {FLOOR0_COPY_NOTICE}
@@ -1081,6 +1051,32 @@ function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, she
                 bottomInset={isMobile ? 64 : 72}
                 // 本を開いた・閉じた・検索の言葉を変えたときは、棚の最初（2段目・真ん中）から見せる
                 resetKey={openSeries ? `series:${openSeries.id}` : `search:${normalizedQuery}`}
+                // 章の一覧では、本のタイトル・案内・注意書きを書いた真鍮のプレートを、アーチの中に掛ける（背景と一緒に動く）。
+                // 文字の大きさはプレートの幅に対する割合（cqw）なので、寄り具合が変わってもプレートの中の見え方は同じ
+                plate={openSeries ? (
+                    <div style={{
+                        width: '100%', height: '100%', boxSizing: 'border-box', padding: '0 8%',
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                        background: `center / 100% 100% no-repeat url(${floor0PlateImage})`,
+                        boxShadow: '0 6px 18px rgba(0,0,0,0.55)',
+                        fontFamily: 'var(--font-jp)', textAlign: 'center',
+                    }}>
+                        <h3 style={{
+                            margin: 0, fontSize: '4.2cqw', fontWeight: 'bold',
+                            color: 'rgb(90,162,142)', letterSpacing: '0.04em', lineHeight: 1.35,
+                            // 言葉の途中（「マ／インド」など）で折り返さず、空白のところで折り返す
+                            wordBreak: 'keep-all', overflowWrap: 'anywhere', textWrap: 'balance',
+                        }}>
+                            {openSeries.title}
+                        </h3>
+                        <p style={{ margin: '2.1cqw 0 0', fontSize: '2.7cqw', color: '#2b2416' }}>
+                            読みたい章を選んでください
+                        </p>
+                        <p style={{ margin: '1.4cqw 0 0', fontSize: '2.05cqw', color: 'rgba(43,36,22,0.6)' }}>
+                            {FLOOR0_COPY_NOTICE}
+                        </p>
+                    </div>
+                ) : null}
                 emptyMessage={openSeries
                     ? 'この本にはまだ章がありません'
                     : normalizedQuery ? `「${searchQuery.trim()}」に当てはまる本は見つかりませんでした` : 'まだ本がありません'}

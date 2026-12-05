@@ -34,10 +34,24 @@ const START_ROW = 1;
 // 本を並べ始める段。全部の段を使わないときは、最初に見せる段（2段目）から並べる（最初に空の段が映らないように）
 const firstRowFor = (count) => (Math.ceil(count / BOOKS_PER_ROW) >= SHELF_ROWS.length ? 0 : START_ROW);
 
+// 見出しのプレート（章の一覧のときに出す）を掛ける場所。アーチの中、いちばん上の棚板の上（写真のピクセル）。
+// プレートを出すときは、本はアーチの段に置かず2段目から並べる
+const PLATE = { cx: 772, w: 252, h: 84, bottom: 222 };
+// プレートを出すとき（章の一覧）は、寄らずに棚全体（プレート〜いちばん下の段）を1画面に収めて、章を全部見渡せるようにする。
+// その範囲（写真のピクセル。上下に少し余白）
+const OVERVIEW = {
+    left: SHELF_INNER.left - EDGE_PAD, right: SHELF_INNER.right + EDGE_PAD,
+    top: PLATE.bottom - PLATE.h - 12, bottom: SHELF_ROWS[SHELF_ROWS.length - 1].stand + 14,
+};
+function overviewScale(viewW, viewH) {
+    const fit = Math.min(viewW / (OVERVIEW.right - OVERVIEW.left), viewH / (OVERVIEW.bottom - OVERVIEW.top));
+    const cover = Math.max(viewW / SHELF_IMAGE_SIZE.w, viewH / SHELF_IMAGE_SIZE.h); // 写真が画面を覆いきる最小の寄り
+    return Math.max(cover, fit);
+}
+
 // 本の置き場所（写真のピクセル）。段の途中で終わる最後の段は、真ん中に寄せて並べる
-function slotPositions(count) {
+function slotPositions(count, firstRow) {
     const positions = [];
-    const firstRow = firstRowFor(count);
     for (let i = 0; i < count; i++) {
         const row = firstRow + Math.floor(i / BOOKS_PER_ROW);
         const inRow = Math.min(BOOKS_PER_ROW, count - (row - firstRow) * BOOKS_PER_ROW);
@@ -97,11 +111,21 @@ const arrowBase = {
  * topInset / bottomInset: 上に固定したタブ・検索窓、下の注意書きの高さ。この間に段が来るようにカメラを置く
  * emptyMessage: 本が1冊もないときに出す文（検索で見つからないときなど）
  * resetKey: 変わったらカメラを最初の位置に戻す（検索の言葉など）
+ * plate: アーチの中に掛けるプレート（章の一覧の見出し）。渡すと本は2段目から並べ、最初はプレートが見える所から始める。
+ *        背景の写真と一緒に動く。中の文字は cqw（プレートの幅に対する割合）で大きさを決めると、寄り具合に合わせて縮む
  */
-export function Floor0ShelfScene({ items, imageSrc, opacity, blur, x, interactive, listMode, topInset = 0, bottomInset = 0, emptyMessage, resetKey }) {
+export function Floor0ShelfScene({ items, imageSrc, opacity, blur, x, interactive, listMode, topInset = 0, bottomInset = 0, emptyMessage, resetKey, plate = null }) {
+    const hasPlate = !!plate;
+    // プレートを出すときは、アーチの段を除いた4段に並べる
+    const perPage = hasPlate ? BOOKS_PER_ROW * (SHELF_ROWS.length - 1) : BOOKS_PER_PAGE;
+    // 最初に見る段（プレートがあるときは、プレートの見える所 = 0）
+    const startRow = hasPlate ? 0 : START_ROW;
     const view = useViewSize();
-    const scale = cameraScale(view.w, view.h - topInset - bottomInset);
-    const pageCount = Math.max(1, Math.ceil(items.length / BOOKS_PER_PAGE));
+    // 章の一覧（プレートあり）は棚全体を見渡す引きの画、本の一覧は棚に寄った画
+    const scale = hasPlate
+        ? overviewScale(view.w, view.h - topInset - bottomInset)
+        : cameraScale(view.w, view.h - topInset - bottomInset);
+    const pageCount = Math.max(1, Math.ceil(items.length / perPage));
     const [pageState, setPage] = useState(0);
     const [rowState, setRow] = useState(START_ROW);
     const [camX, setCamX] = useState(null); // 見ている真ん中（写真のピクセル）。null = 棚の真ん中
@@ -111,18 +135,20 @@ export function Floor0ShelfScene({ items, imageSrc, opacity, blur, x, interactiv
     if (lastResetKey !== resetKey) {
         setLastResetKey(resetKey);
         setPage(0);
-        setRow(START_ROW);
+        setRow(startRow);
         setCamX(null);
     }
 
     // 本が減ってページや段がなくなったときは、ある所までに収める
     const page = Math.min(pageState, pageCount - 1);
-    const pageItems = useMemo(() => items.slice(page * BOOKS_PER_PAGE, (page + 1) * BOOKS_PER_PAGE), [items, page]);
-    const positions = useMemo(() => slotPositions(pageItems.length), [pageItems.length]);
-    // 本が並んでいる段の範囲（この中だけ上下に動ける）
+    const pageItems = useMemo(() => items.slice(page * perPage, (page + 1) * perPage), [items, page, perPage]);
+    // 本を並べ始める段（プレートがあるときは2段目から）
+    const itemsFirstRow = hasPlate ? 1 : firstRowFor(pageItems.length);
+    const positions = useMemo(() => slotPositions(pageItems.length, itemsFirstRow), [pageItems.length, itemsFirstRow]);
+    // 本が並んでいる段の範囲（この中だけ上下に動ける）。プレートがあるときは、プレートの所（0）まで上がれる
     const rowsUsed = Math.max(1, Math.ceil(pageItems.length / BOOKS_PER_ROW));
-    const firstRow = firstRowFor(pageItems.length);
-    const lastRow = firstRow + rowsUsed - 1;
+    const firstRow = hasPlate ? 0 : itemsFirstRow;
+    const lastRow = itemsFirstRow + rowsUsed - 1;
     const row = Math.min(lastRow, Math.max(firstRow, rowState));
 
     // 横に動ける範囲（写真のピクセル）。画面の方が棚より広いときは真ん中に固定
@@ -133,7 +159,8 @@ export function Floor0ShelfScene({ items, imageSrc, opacity, blur, x, interactiv
     const canPanX = minX < maxX;
     const clampX = (v) => (canPanX ? Math.min(maxX, Math.max(minX, v)) : centerX);
     const curX = clampX(camX ?? centerX);
-    const rowCenterY = (SHELF_ROWS[row].top + SHELF_ROWS[row].stand) / 2;
+    // 章の一覧（プレートあり）は、棚全体の真ん中を見る（上下には動かさない）
+    const rowCenterY = hasPlate ? (OVERVIEW.top + OVERVIEW.bottom) / 2 : (SHELF_ROWS[row].top + SHELF_ROWS[row].stand) / 2;
 
     // 写真のどこを画面のどこに置くか: 見ている点（curX, rowCenterY）を、上下の余白を除いた範囲の真ん中に
     const areaCenterY = topInset + (view.h - topInset - bottomInset) / 2;
@@ -165,8 +192,8 @@ export function Floor0ShelfScene({ items, imageSrc, opacity, blur, x, interactiv
     const can = {
         left: !atLeft || page > 0,
         right: !atRight || page < pageCount - 1,
-        up: row > firstRow,
-        down: row < lastRow,
+        up: !hasPlate && row > firstRow,
+        down: !hasPlate && row < lastRow,
     };
     const move = (dir) => {
         if (!can[dir]) return;
@@ -174,10 +201,10 @@ export function Floor0ShelfScene({ items, imageSrc, opacity, blur, x, interactiv
         else if (dir === 'down') setRow(row + 1);
         else if (dir === 'left') {
             if (!atLeft) setCamX(clampX(curX - SLOT_W));
-            else { setPage(page - 1); setCamX(maxX); setRow(START_ROW); } // 前の棚（ページ）の右端へ
+            else { setPage(page - 1); setCamX(maxX); setRow(startRow); } // 前の棚（ページ）の右端へ
         } else if (dir === 'right') {
             if (!atRight) setCamX(clampX(curX + SLOT_W));
-            else { setPage(page + 1); setCamX(minX); setRow(START_ROW); } // 次の棚（ページ）の左端へ
+            else { setPage(page + 1); setCamX(minX); setRow(startRow); } // 次の棚（ページ）の左端へ
         }
     };
     const moveRef = useRef(move);
@@ -239,6 +266,17 @@ export function Floor0ShelfScene({ items, imageSrc, opacity, blur, x, interactiv
                 position: 'absolute', left: 0, top: 0, width: imgW, height: imgH, x: tx, y: ty,
                 backgroundImage: `url(${imageSrc})`, backgroundSize: '100% 100%',
             }}>
+                {/* 見出しのプレート。アーチの中に掛けて、背景の写真と一緒に動かす */}
+                {listMode && hasPlate && (
+                    <div style={{
+                        position: 'absolute',
+                        left: (PLATE.cx - PLATE.w / 2) * scale, top: (PLATE.bottom - PLATE.h) * scale,
+                        width: PLATE.w * scale, height: PLATE.h * scale,
+                        containerType: 'inline-size',
+                    }}>
+                        {plate}
+                    </div>
+                )}
                 <AnimatePresence mode="wait">
                     {listMode && (
                         <MotionDiv
