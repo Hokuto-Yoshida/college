@@ -30,19 +30,19 @@ const mirrorPointer = (pageFlip) => {
     ui.__mirrored = true;
 };
 
-// 本文ページに重ねる透かし文字。見開きで左のページに「Asami」、右のページに「Kuru」を、
-// 綴じ目に寄せて出す（右綴じなので、PDFの奇数ページが右、偶数ページが左になる）
+// 本文ページに重ねる透かし文字。見開きで左のページに「Asami」、右のページに「Kuru」を、それぞれのページの真ん中に出す
+// （右綴じなので、PDFの奇数ページが右、偶数ページが左になる）。
+// 大きさ・薄さ・フォントは見本（ページ幅の約28%の太いゴシック体、白地に対して約9%の灰色）に合わせる
 const Watermark = ({ pageNumber }) => {
     const isRight = pageNumber % 2 === 1;
     return (
         <div
             aria-hidden="true"
             style={{
-                position: 'absolute', left: 0, right: 0, bottom: '9%',
-                padding: '0 6%', boxSizing: 'border-box',
-                textAlign: isRight ? 'left' : 'right',
-                fontFamily: '"Helvetica Neue", Arial, sans-serif', fontWeight: 700,
-                fontSize: '22cqw', lineHeight: 1, letterSpacing: '0.02em',
+                position: 'absolute', inset: 0,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif', fontWeight: 700,
+                fontSize: '28cqw', lineHeight: 1,
                 color: 'rgba(0,0,0,0.09)',
                 pointerEvents: 'none', userSelect: 'none', whiteSpace: 'nowrap',
             }}

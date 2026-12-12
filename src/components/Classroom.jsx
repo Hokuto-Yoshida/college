@@ -668,7 +668,7 @@ function normalizeForSearch(text) {
         .replace(/[\u3041-\u3096]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60));
 }
 
-// 0F: 地下ホールの書庫。まず本（表紙）を選び、その本の章（PDF）を本のようにめくって読める。
+// 0F: 原点の間の書庫。まず本（表紙）を選び、その本の章（PDF）を本のようにめくって読める。
 // zone / onZoneChange: 見ているゾーンの URL 名（null = 本棚ゾーン, 'pickup'）。App が URL と合わせる
 // shelfProgress: App の背景の切り替え（0 = 広間, 1 = アップの本棚）。1 に近づいたら中身をふわっと出す
 function Floor0Library({ books = [], series = [], pickup = {}, zoneProgress, shelfProgress, zone = null, onZoneChange }) {

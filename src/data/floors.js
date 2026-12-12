@@ -73,7 +73,7 @@ export const floors = [
     {
         id: '0F',
         domain: '基底',
-        title: '地下ホール',
+        title: '原点の間',
         subtitle: '潜在意識と螺旋階段',
         description: '潜在意識を扱うホール。螺旋階段が直接つながり、ワークと研究が同時進行する。',
         color: 'var(--floor-0)',
