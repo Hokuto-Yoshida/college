@@ -33,11 +33,12 @@ const mirrorPointer = (pageFlip) => {
 // 本文ページに重ねる透かし文字。見開きで左のページに「Asami」、右のページに「Kuru」を出す
 // （右綴じなので、PDFの奇数ページが右、偶数ページが左になる）。
 // 見本のスクリーンショットを画素単位で測った値に合わせている:
-//   フォント Arial Bold / 文字の大きさ ページ幅の29% / 白地に対して約9%の灰色
+//   フォント Arial（見本の Bold より少し細く、という指定で Bold と標準の中間の太さ） / 文字の大きさ ページ幅の29% / 白地に対して約9%の灰色
 //   ベースライン（文字の下端）はページ上端から88.5%の位置（ページの下寄り）
 //   文字の箱の中心は 左「Asami」がページ幅の49.7%（ほぼ真ん中）、右「Kuru」が56%（少し右寄り）
 const WM_FONT_SIZE = 29; // cqw（ページ幅に対する%）
 const WM_ASCENT = 0.8465; // line-height:1 の Arial で、行の上端からベースラインまで（em）
+const WM_STROKE = 0.03; // 標準の太さに足すふちの幅（em）。大きくすると太く、0で Arial の標準の太さ
 const Watermark = ({ pageNumber }) => {
     const isRight = pageNumber % 2 === 1;
     return (
@@ -48,9 +49,14 @@ const Watermark = ({ pageNumber }) => {
                 left: isRight ? '56%' : '49.7%',
                 top: `calc(88.5% - ${WM_ASCENT * WM_FONT_SIZE}cqw)`,
                 transform: 'translateX(-50%)',
-                fontFamily: 'Arial, "Helvetica Neue", Helvetica, sans-serif', fontWeight: 700,
+                // 太さ: Arial は標準(400)と太字(700)しかないため、標準に同じ色のふちを足して、その中間の太さにしている。
+                // 半透明の色だとふちと文字の重なりが濃く出るので、不透明の灰色を「乗算」で重ねる
+                // （白地では9%の黒を重ねたのと同じ濃さになり、本文の黒い文字の上では黒のまま）
+                fontFamily: 'Arial, "Helvetica Neue", Helvetica, sans-serif', fontWeight: 400,
                 fontSize: `${WM_FONT_SIZE}cqw`, lineHeight: 1,
-                color: 'rgba(0,0,0,0.09)',
+                color: 'rgb(232,232,232)',
+                WebkitTextStroke: `${WM_STROKE}em rgb(232,232,232)`,
+                mixBlendMode: 'multiply',
                 pointerEvents: 'none', userSelect: 'none', whiteSpace: 'nowrap',
             }}
         >
