@@ -8,7 +8,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lu
 export const TWO_FINGER_TITLE = '2本の指で見るワーク';
 export const TWO_FINGER_SUBTITLE = 'マインド・ビューポイントの体感トレーニング1';
 
-const STEP_SECONDS = 3; // 1つの手順を見せる秒数
+const STEP_SECONDS = 6; // 1つの手順を見せる秒数
 
 // image: あとでイラストを入れる場所。import した画像を入れると、点線の枠の代わりにその画像が出る
 //   例) import step1 from '../assets/two_finger_1.png';  →  { image: step1, text: ... }
