@@ -24,6 +24,8 @@ const processMap = {
 export const FloorIntro = ({ floor, onEnter }) => {
     const { scrollYProgress } = useScroll();
     const proc = processMap[floor.id] ?? { num: '?', viewpoint: '', action: '' };
+    // 0階は資料（スライド）どおりの専用の文章を出す。最後の見出しは「0階／原点の間」（floor.title）
+    const is0F = floor.id === '0F';
     // フロア内と同じく、スクロール終盤で背景をアップ
     const bgScale = useTransform(scrollYProgress, [0.7, 1.0], [1, 2.4]);
 
@@ -107,37 +109,79 @@ export const FloorIntro = ({ floor, onEnter }) => {
             {/* スクロールコンテンツ */}
             <div style={{ position: 'relative', zIndex: 10, paddingTop: '15vh', paddingBottom: '6vh' }}>{/* 最後の見出し（〇階・タイトル）が、スマホで2行になっても画面の上で切れないよう下の余白を控えめに */}
 
-                {/* Section 1: フロアテーマ */}
-                <motion.div style={sectionStyle}>
-                    <div style={textStyle}>
-                        <div style={blockStyle}>
-                            <p style={lineStyle}>{floor.description}</p>
-                        </div>
-                    </div>
-                </motion.div>
+                {is0F ? (
+                    <>
+                        {/* 0階 Section 1 */}
+                        <motion.div style={sectionStyle}>
+                            <div style={textStyle}>
+                                <div style={blockStyle}>
+                                    <p style={lineStyle}>言葉との出会いが、心の扉を開く。</p>
+                                    <p style={lineStyle}>活字を通して気づきや発見が生まれ、</p>
+                                    <p style={lineStyle}>自分の内なる世界へと導かれていく。</p>
+                                </div>
+                            </div>
+                        </motion.div>
 
-                {/* Section 2: subtitle */}
-                <motion.div style={sectionStyle}>
-                    <div style={textStyle}>
-                        <div style={blockStyle}>
-                            <p style={lineStyle}>{floor.subtitle}</p>
-                        </div>
-                    </div>
-                </motion.div>
+                        {/* 0階 Section 2 */}
+                        <motion.div style={sectionStyle}>
+                            <div style={textStyle}>
+                                <div style={blockStyle}>
+                                    <p style={lineStyle}>心に響く言葉が潜在意識を揺さぶり、</p>
+                                    <p style={lineStyle}>まだ知らない自分を呼び覚ます。</p>
+                                </div>
+                            </div>
+                        </motion.div>
 
-                {/* Section 3: プロセス */}
-                <motion.div style={sectionStyle}>
-                    <div style={textStyle}>
-                        <div style={blockStyle}>
-                            <p style={{ ...lineStyle, fontWeight: 'bold', fontSize: '1.2em' }}>
-                                マインドプロセス{proc.num}：{proc.viewpoint}
-                            </p>
-                            <br />
-                            <p style={lineStyle}>{proc.action}——</p>
-                            <p style={lineStyle}>{floor.domain}の力を最大限に引き出す場所。</p>
-                        </div>
-                    </div>
-                </motion.div>
+                        {/* 0階 Section 3: プロセス */}
+                        <motion.div style={sectionStyle}>
+                            <div style={textStyle}>
+                                <div style={blockStyle}>
+                                    <p style={{ ...lineStyle, fontWeight: 'bold', fontSize: '1.2em' }}>
+                                        マインドプロセス0：境界線
+                                    </p>
+                                    <br />
+                                    <p style={lineStyle}>自分を知らない——</p>
+                                    <p style={lineStyle}>内なる可能性に気づき、</p>
+                                    <p style={lineStyle}>基底の力を最大限に引き出す場所。</p>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </>
+                ) : (
+                    <>
+                        {/* Section 1: フロアテーマ */}
+                        <motion.div style={sectionStyle}>
+                            <div style={textStyle}>
+                                <div style={blockStyle}>
+                                    <p style={lineStyle}>{floor.description}</p>
+                                </div>
+                            </div>
+                        </motion.div>
+
+                        {/* Section 2: subtitle */}
+                        <motion.div style={sectionStyle}>
+                            <div style={textStyle}>
+                                <div style={blockStyle}>
+                                    <p style={lineStyle}>{floor.subtitle}</p>
+                                </div>
+                            </div>
+                        </motion.div>
+
+                        {/* Section 3: プロセス */}
+                        <motion.div style={sectionStyle}>
+                            <div style={textStyle}>
+                                <div style={blockStyle}>
+                                    <p style={{ ...lineStyle, fontWeight: 'bold', fontSize: '1.2em' }}>
+                                        マインドプロセス{proc.num}：{proc.viewpoint}
+                                    </p>
+                                    <br />
+                                    <p style={lineStyle}>{proc.action}——</p>
+                                    <p style={lineStyle}>{floor.domain}の力を最大限に引き出す場所。</p>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </>
+                )}
 
                 {/* Section 4: フロア番号 */}
                 <motion.div style={sectionStyle}>

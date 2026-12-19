@@ -28,6 +28,24 @@ import floor0ChapterCover from '../assets/floor0_chapter_cover.jpg'; // 0F の�
 import floor0PlateImage from '../assets/floor_0f_plate.jpg'; // 0F 章の一覧の見出しを書く真鍮のプレート
 import floor0ShelfImage from '../assets/floor_0f_shelf.png'; // 0F のアップの本棚（本を並べる棚。App の背景の最後の1枚と同じ写真）
 import { Floor0ShelfScene } from './Floor0ShelfScene';
+import { MindCycleWork, MIND_CYCLE_TITLE, MIND_CYCLE_SUBTITLE } from './MindCycleWork';
+import { TwoFingerWork, TWO_FINGER_TITLE, TWO_FINGER_SUBTITLE } from './TwoFingerWork';
+
+// 部屋に入ったあと、ホールに本を1冊だけ置いて、押すと全画面のワークを開く階
+// （管理画面で入れたその階の講義の扉は出さない）
+// bookTop: 本の下端の位置（画面の高さに対する%）。背景の写真の中で本が床や壇に乗って見える高さ
+const ROOM_WORKS = {
+    '5F': {
+        title: MIND_CYCLE_TITLE, subtitle: MIND_CYCLE_SUBTITLE, label: <>マインドサイクルを<br />知るワーク</>,
+        Work: MindCycleWork, bookTop: 70, // 中央の円い壇の上
+        cover: 'linear-gradient(160deg, #6e5434 0%, #2e2114 100%)', ink: '#d4af37', line: 'rgba(212,175,55,0.5)', openColor: '#8a6a40',
+    },
+    '2F': {
+        title: TWO_FINGER_TITLE, subtitle: TWO_FINGER_SUBTITLE, label: <>2本の指で<br />見るワーク</>,
+        Work: TwoFingerWork, bookTop: 80, // 床の円い模様の上
+        cover: 'linear-gradient(160deg, #fbf6ea 0%, #e6d6b6 100%)', ink: '#8a6a3c', line: 'rgba(138,106,60,0.45)', openColor: '#b89a66',
+    },
+};
 
 const STORAGE_KEY = 'mind_university_classroom_v1';
 
@@ -1248,6 +1266,9 @@ export function Classroom({ currentFloorId, lectures = [], sixFRoomEntered = fal
     const [transitioningResource, setTransitioningResource] = useState(null);
     const [transitioningWorkshop, setTransitioningWorkshop] = useState(null);
     const [skipToWorkshopHallway, setSkipToWorkshopHallway] = useState(false); // 7F: 本→本のアニメ→全画面ワークに直行した場合のフラグ
+    // 5F・2F: ホールの本 → 本が開く演出 → 全画面のワーク（ROOM_WORKS）
+    const [roomWorkOpening, setRoomWorkOpening] = useState(false);
+    const [roomWorkOpen, setRoomWorkOpen] = useState(false);
 
     // Auth removed
     const user = null;
@@ -1269,6 +1290,8 @@ export function Classroom({ currentFloorId, lectures = [], sixFRoomEntered = fal
         setCinemaData({ isOpen: false, url: '', title: '' });
         setClassroomModalData({ isOpen: false, url: '', title: '' });
         setSkipToWorkshopHallway(false);
+        setRoomWorkOpening(false);
+        setRoomWorkOpen(false);
     }, [currentFloorId]);
 
     // Load responses
@@ -1305,6 +1328,64 @@ export function Classroom({ currentFloorId, lectures = [], sixFRoomEntered = fal
     if (currentFloorId === '4F' && !fourFRoomEntered) return <Floor4View />;
     if (currentFloorId === '3F' && !threeFRoomEntered) return <Floor3View />;
     if (currentFloorId === '2F' && !twoFRoomEntered) return <Floor2View />;
+    if (ROOM_WORKS[currentFloorId]) {
+        const rw = ROOM_WORKS[currentFloorId];
+        const openRoomWork = () => {
+            if (roomWorkOpening) return;
+            setRoomWorkOpening(true);
+            // 本が開き切る演出（BookTransitionOverlay の2.5秒）を見せてから全画面へ
+            setTimeout(() => {
+                setRoomWorkOpen(true);
+                setRoomWorkOpening(false);
+            }, 2500);
+        };
+        const Work = rw.Work;
+        return (
+            <div style={{ position: 'relative', width: '100%', height: 'calc(100vh - 120px)' }}>
+                {!roomWorkOpen && (
+                    <motion.div
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.8, delay: 0.6 }}
+                        whileHover={{ scale: 1.05, y: -6 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={openRoomWork}
+                        role="button"
+                        aria-label={`${rw.title}を開く`}
+                        style={{
+                            position: 'fixed', left: 'calc(50% - 48px)', top: `calc(${rw.bookTop}% - 128px)`,
+                            zIndex: 6, boxSizing: 'border-box',
+                            width: '96px', height: '128px',
+                            borderRadius: '4px',
+                            border: `1px solid ${rw.line}`,
+                            background: rw.cover,
+                            boxShadow: '0 14px 30px rgba(0,0,0,0.45)',
+                            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                            gap: '8px', padding: '10px', cursor: 'pointer',
+                        }}
+                    >
+                        <div style={{ position: 'absolute', inset: '6px', border: `1px solid ${rw.line}` }} />
+                        <BookOpen size={18} color={rw.ink} style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.25))' }} />
+                        <span style={{
+                            color: rw.ink, fontFamily: 'var(--font-jp)', fontSize: '0.6rem',
+                            fontWeight: 'bold', textAlign: 'center', lineHeight: 1.5, wordBreak: 'keep-all',
+                        }}>
+                            {rw.label}
+                        </span>
+                    </motion.div>
+                )}
+                {roomWorkOpening && (
+                    <BookTransitionOverlay resource={{ title: rw.title, description: rw.subtitle, color: rw.openColor }} />
+                )}
+                {createPortal(
+                    <AnimatePresence>
+                        {roomWorkOpen && <Work key={currentFloorId} onClose={() => setRoomWorkOpen(false)} />}
+                    </AnimatePresence>,
+                    document.body
+                )}
+            </div>
+        );
+    }
     if (currentFloorId === '0F') return <Floor0Library books={floor0Books} series={floor0Series} pickup={floor0Pickup} zoneProgress={floor0ZoneProgress} shelfProgress={floor0ShelfProgress} zone={floor0Zone} onZoneChange={onFloor0ZoneChange} />;
 
     const handleLectureSelect = (l) => {
